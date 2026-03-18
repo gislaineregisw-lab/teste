@@ -342,7 +342,18 @@ a {
 }
 
 .gallery-item:hover img {
-    transform: scale(1.08);
+    transform: scale(1.08); /* 8% zoom */
+}
+
+/* Custom Zoom to focus on specific subject */
+.gallery-item img.zoomed-focus {
+    object-position: center 10%; /* Gruda a foto mirando 10% do topo da imagem original */
+    transform: scale(1.3); /* Dá o zoom sem exagerar demais */
+    transform-origin: center 10%; /* O zoom nasce exatamente desse ponto, impedindo que a foto escorregue */
+}
+
+.gallery-item:hover img.zoomed-focus {
+    transform: scale(1.4);
 }
 
 /* Capture Form Section */
