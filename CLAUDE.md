@@ -35,4 +35,4 @@ python3 -m http.server 8000
 ```
 
 ## Repositório
-https://github.com/gislaineregisw-lab/Benze-o-by-RAFAEl
+https://github.com/gislaineregisw-lab/benzecao-rafael
