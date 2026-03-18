@@ -1,0 +1,100 @@
+# Benzeção Sagrada do Cantuá
+
+**Landing page da Benzeção Sagrada do Cantuá com a Mestra Gislaine Wahbe** — para famílias, bebês, grávidas e pessoas de todas as idades que desejam florescer para um caminho de bem-estar e purificação da alma.
+
+---
+
+## Sobre o Projeto
+
+Site estático desenvolvido como landing page para o serviço de benzeção espiritual conduzido pela Mestra Gislaine Wahbe. O site combina vídeos imersivos, textos inspiracionais e um formulário de captura para conectar pessoas que buscam equilíbrio energético, autoconhecimento e renovação espiritual.
+
+## Funcionalidades
+
+- **Hero com vídeo fullscreen** — Vídeo autoplay em tela cheia com overlay gradiente e título centralizado
+- **Scroll-scrubbing interativo** — O segundo vídeo avança conforme o usuário rola a página, com interpolação suave (lerp)
+- **Galeria de fotos** — Grid responsivo com efeito de zoom no hover
+- **Formulário de captura** — Campos de nome e telefone (WhatsApp) com formatação automática BR `(00) 00000-0000`
+- **Botão fixo "Quero Benzer"** — CTA sempre visível no topo da página com backdrop blur
+- **Design responsivo** — Adaptado para desktop, tablet (768px) e mobile (480px)
+- **Seções de vídeo atmosférico** — Terceiro vídeo como background com CTA de próxima data
+
+## Tecnologias
+
+| Tecnologia | Uso |
+|---|---|
+| **HTML5** | Estrutura semântica da página |
+| **CSS3** | Estilos, grid layout, animações, variáveis CSS |
+| **JavaScript** | Scroll-scrubbing, formatação de telefone, formulário |
+| **Google Fonts** | Cinzel (títulos) + Inter (corpo) |
+
+Sem frameworks ou dependências externas — 100% vanilla.
+
+## Paleta de Cores
+
+| Cor | Hex | Uso |
+|---|---|---|
+| Verde Escuro | `#1A3025` | Cor principal — natureza e espiritualidade |
+| Dourado | `#CFA65B` | Cor de destaque — divino e premium |
+| Texto | `#333333` | Texto do corpo |
+| Background | `#F9F9F7` | Fundo claro das seções |
+
+## Estrutura do Projeto
+
+```
+benzecao-rafael/
+├── index.html              → Página principal (landing page)
+├── style.css               → Estilos com design responsivo
+├── script.js               → Interatividade e scroll-scrubbing
+├── docs/
+│   └── produto.md          → Descrição detalhada do serviço
+├── images/
+│   ├── gallery_1.png       → Foto da galeria
+│   ├── gallery_2.png       → Foto da galeria
+│   └── gallery_3.png       → Foto da galeria
+└── video/
+    ├── video1.mp4          → Vídeo hero (autoplay)
+    ├── video2.mp4          → Vídeo scroll-scrubbing
+    ├── video3.mp4          → Vídeo seção CTA
+    └── nao-vou-usar/       → Vídeos descartados
+        ├── naouse1.mp4
+        └── naouse2.mp4
+```
+
+## Como Rodar
+
+O projeto é 100% estático. Basta servir os arquivos com qualquer servidor HTTP:
+
+```bash
+# Opção 1: Node.js
+npx serve .
+
+# Opção 2: Python
+python3 -m http.server 8000
+```
+
+Depois acesse `http://localhost:8000` (ou a porta indicada) no navegador.
+
+> **Nota:** Abrir o `index.html` diretamente no navegador também funciona, mas os vídeos podem não carregar corretamente em alguns browsers por questões de CORS.
+
+## Responsividade
+
+O site se adapta a três faixas de tela:
+
+- **Desktop** (> 768px) — Layout completo com galeria em grid de múltiplas colunas
+- **Tablet** (≤ 768px) — Galeria em 2 colunas, tipografia reduzida
+- **Mobile** (≤ 480px) — Galeria em 1 coluna, layout vertical otimizado
+
+## Sobre a Mestra Gislaine Wahbe
+
+Ainda criança, a Mestra Gislaine Wahbe foi consagrada na cachoeira por sua sábia Avó Sinhá. Desde então, muitas pessoas a buscam para receber a sua benção.
+
+Com mais de **15 anos de atividade espiritual** no espaço UCCAI Goiânia, seu trabalho como benzedeira é consagrado em Goiânia e em todo o Brasil. Ela é responsável pela formação e consagração de outros benzedeiros através do **Curso Benzeção do Cantuá**.
+
+Autora de mais de 500 páginas de mensagens espirituais, incluindo o livro **"Sou Diamante de Luz"**, **"Os 30 Portais Xamânicos"** e ferramentas exclusivas como o **"Mapa Ascensional: Diagnóstico da Alma"**.
+
+> *"Seja luz para o mundo e não espere que o mundo seja luz para você."*
+> — Gislaine Regis Wahbe
+
+---
+
+&copy; 2026 Benzeção Sagrada do Cantuá. Todos os direitos reservados.
