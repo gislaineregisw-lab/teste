@@ -1,38 +1,50 @@
 # Benzeção Sagrada do Cantuá - Site
 
 ## Sobre o Projeto
-Site estático da "Benzeção Sagrada do Cantuá" com a Mestra Gislaine Wahbe. Landing page de serviço espiritual de benzeção para famílias, bebês, grávidas e pessoas de todas as idades.
+Site estático da "Benzeção Sagrada do Cantuá" com a Mestra Gislaine Wahbe. Landing page + página de cadastro para serviço espiritual de benzeção.
+
+**IMPORTANTE: Leia `docs/changelog-tecnico.md` antes de fazer qualquer alteração.** Contém lições aprendidas, arquitetura dos vídeos e decisões técnicas críticas.
 
 ## Stack
 - HTML5 + CSS3 + JavaScript vanilla (sem frameworks)
 - Google Fonts: Cinzel (títulos) + Inter (corpo)
 - Paleta: verde escuro (#1A3025) e dourado (#CFA65B)
+- Deploy: Docker (nginx:alpine) no Dokploy → mestragi.com
 
 ## Estrutura
 ```
-index.html          → Página principal (landing page)
-style.css           → Estilos com responsividade (breakpoints: 768px, 480px)
-script.js           → Scroll-scrubbing de vídeo, formatação de telefone, formulário
-docs/produto.md     → Descrição do serviço/produto
-images/             → Fotos da galeria (gallery_1/2/3.png)
-video/              → Vídeos do site (video1/2/3.mp4)
-video/nao-vou-usar/ → Vídeos descartados (naouse1/2.mp4)
+index.html              → Landing page principal
+cadastro.html           → Página de cadastro/inscrição
+style.css               → Estilos responsivos (breakpoints: 768px, 480px)
+script.js               → Scroll-scrubbing, phone mask, formulário
+cadastro.js             → Lógica do cadastro (geolocalização, companions)
+Dockerfile              → Build Docker com nginx:alpine
+nginx.conf              → Gzip, cache 30d mídia, 7d CSS/JS
+.dockerignore           → Exclui .git, docs, vídeos não usados
+images/                 → Galeria (10 fotos, max 800px) + posters dos vídeos
+video/                  → 3 vídeos otimizados (video1/2/3.mp4)
+docs/changelog-tecnico.md → REFERÊNCIA TÉCNICA CENTRAL (leia primeiro!)
+docs/produto.md         → Descrição do serviço
 ```
 
-## Funcionalidades
-- Hero com vídeo autoplay em fullscreen
-- Vídeo com scroll-scrubbing (video2 avança conforme o scroll)
-- Galeria de fotos
-- Formulário de captura com formatação de telefone BR: (00) 00000-0000
-- Botão fixo "Quero Benzer" no topo
+## Vídeos (como funcionam)
+- **video1.mp4** (19 MB): Hero — autoplay nativo, poster, preload="metadata"
+- **video2.mp4** (1.8 MB): Scroll-scrubbing — controlado por JS (Intersection Observer + requestAnimationFrame). PRECISA de keyframes frequentes (-g 15)
+- **video3.mp4** (1.0 MB): Atmosfera — autoplay nativo simples. NÃO adicionar JS para este vídeo (causa bugs)
 
-## Como rodar
-Abrir `index.html` no navegador ou usar qualquer servidor HTTP estático:
+## Deploy (Dokploy)
 ```bash
-npx serve .
-# ou
-python3 -m http.server 8000
+git add . && git commit -m "mensagem" && git push origin main
+# Depois: Redeploy no painel do Dokploy
+# Build Type: Dockerfile | Port: 80 | Path: /
 ```
+
+## Avisos Críticos
+- NÃO remover `autoplay` do video3 (causa race condition, vídeo congela)
+- Video2 PRECISA de keyframes frequentes ao comprimir (`-g 15`)
+- Imagens da galeria: max 800px largura (`sips --resampleWidth 800`)
+- Comprimir vídeos ANTES de comitar (deploy lento com vídeos grandes)
+- Chave localStorage `currentBenzecaoPhone` é usada entre index.html e cadastro.html
 
 ## Repositório
 https://github.com/gislaineregisw-lab/benzecao-rafael
