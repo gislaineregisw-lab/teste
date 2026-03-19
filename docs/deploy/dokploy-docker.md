@@ -1,0 +1,78 @@
+# Deploy — Dokploy + Docker
+
+---
+
+## Arquivos de Deploy
+
+### Dockerfile
+```dockerfile
+FROM nginx:alpine
+RUN rm /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/
+COPY index.html cadastro.html style.css script.js cadastro.js /usr/share/nginx/html/
+COPY images/ /usr/share/nginx/html/images/
+COPY video/video1.mp4 video/video2.mp4 video/video3.mp4 /usr/share/nginx/html/video/
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+### nginx.conf
+- **Gzip:** HTML, CSS, JS, SVG (comprime ~70%)
+- **Cache mídia:** 30 dias (`immutable`) para mp4, jpg, png, gif, webp, svg
+- **Cache código:** 7 dias para CSS, JS
+- **Fallback:** `try_files $uri $uri/ /index.html`
+
+### .dockerignore
+Exclui: `.git`, `.DS_Store`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modules`
+
+---
+
+## Configuração no Dokploy
+
+| Campo | Valor |
+|-------|-------|
+| **Build Type** | Dockerfile |
+| **Dockerfile Path** | `./Dockerfile` |
+| **Branch** | `main` |
+| **Host** | mestragi.com (ou Generate Domain) |
+| **Path** | `/` |
+| **Container Port** | `80` |
+| **HTTPS** | Ativado (Let's Encrypt automático) |
+| **Environment** | Nenhuma variável (site 100% estático) |
+| **Auto Deploy** | Recomendado ativar |
+| **Resources** | 256 MB RAM, 0.5 CPU (mínimo suficiente) |
+| **Health Check** | Path `/` — HTTP 200 |
+
+---
+
+## Fluxo de Deploy
+
+```
+1. Alterar código localmente
+2. git add <arquivos>
+3. git commit -m "mensagem"
+4. git push origin main
+5. Dokploy: clicar "Deploy" (ou automático se Auto Deploy ativo)
+```
+
+## Criar Nova Tag
+```bash
+git tag v1.X main
+git push origin refs/tags/v1.X
+```
+
+## Se o Deploy Falhar
+1. Verificar se o `Dockerfile` está no repositório (`git status`)
+2. Verificar se o `.dockerignore` não está excluindo arquivos necessários
+3. Verificar logs no painel do Dokploy
+4. Erro "no such file or directory" = arquivo não foi pushado pro GitHub
+
+---
+
+## Notas Importantes
+
+- O deploy clona o repo do GitHub. Alterações locais que não foram pushadas **não existem** no Dokploy.
+- Vídeos grandes tornam o clone lento. Sempre comprimir antes de comitar (ver [videos.md](../arquitetura/videos.md)).
+- O `.dockerignore` evita que `.git/` (~120 MB) entre no container. **Não deletar.**
+- Não precisa de variáveis de ambiente — o site é 100% estático.
+- Para banco de dados futuro: criar serviço separado no Dokploy e conectar via env var.

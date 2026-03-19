@@ -3,7 +3,7 @@
 ## Sobre o Projeto
 Site estático da "Benzeção Sagrada do Cantuá" com a Mestra Gislaine Wahbe. Landing page + página de cadastro para serviço espiritual de benzeção.
 
-**IMPORTANTE: Leia `docs/changelog-tecnico.md` antes de fazer qualquer alteração.** Contém lições aprendidas, arquitetura dos vídeos e decisões técnicas críticas.
+**IMPORTANTE: Leia `docs/README.md` para o índice completo da documentação.** Antes de alterar código, leia `docs/historico/licoes-aprendidas.md` — contém erros já cometidos e como evitar.
 
 ## Stack
 - HTML5 + CSS3 + JavaScript vanilla (sem frameworks)
@@ -23,8 +23,12 @@ nginx.conf              → Gzip, cache 30d mídia, 7d CSS/JS
 .dockerignore           → Exclui .git, docs, vídeos não usados
 images/                 → Galeria (10 fotos, max 800px) + posters dos vídeos
 video/                  → 3 vídeos otimizados (video1/2/3.mp4)
-docs/changelog-tecnico.md → REFERÊNCIA TÉCNICA CENTRAL (leia primeiro!)
-docs/produto.md         → Descrição do serviço
+docs/README.md          → ÍNDICE DA DOCUMENTAÇÃO (comece por aqui!)
+docs/arquitetura/       → Como vídeos, imagens e arquivos funcionam
+docs/deploy/            → Docker, Dokploy, nginx
+docs/historico/         → Changelog + lições aprendidas (LEIA ANTES DE ALTERAR)
+docs/design/            → Cores, fontes, breakpoints
+docs/estrategia-lancamento/ → Produto, plano pós-inscrição, notas do Rafael
 ```
 
 ## Vídeos (como funcionam)
