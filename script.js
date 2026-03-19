@@ -86,11 +86,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1b. Lazy-load video3 (atmosphere) — only play when visible
     const video3 = document.querySelector('.third-video video');
     if (video3) {
+        let video3Visible = false;
+
+        video3.addEventListener('canplay', () => {
+            if (video3Visible) video3.play().catch(() => {});
+        });
+
         const video3Observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
+                video3Visible = entry.isIntersecting;
                 if (entry.isIntersecting) {
                     if (video3.readyState === 0) video3.load();
-                    video3.play().catch(() => {});
+                    if (video3.readyState >= 3) video3.play().catch(() => {});
                 } else {
                     video3.pause();
                 }
