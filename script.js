@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 video2Observer.unobserve(entry.target);
             }
         });
-    }, { rootMargin: '200px' });
+    }, { rootMargin: '800px' });
 
     if (scrubVideoContainer) {
         video2Observer.observe(scrubVideoContainer);
