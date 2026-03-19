@@ -95,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     video3.pause();
                 }
             });
-        }, { rootMargin: '100px' });
+        }, { rootMargin: '600px' });
         video3Observer.observe(video3.parentElement);
     }
 
