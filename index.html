@@ -116,23 +116,50 @@
             <h2 class="section-title">Receba a Benção da Mestra Gislaine Wahbe</h2>
             <p class="section-subtitle">Uma verdadeira mãe universal que nos acolhe e ampara com o seu amor incondicional e a sua sabedoria. O brasileiro é um povo de fé, amor e simplicidade. É o nosso berço, salve a força!</p>
             
-            <div class="form-wrapper">
-                <form class="capture-form" id="captureForm">
-                    <div class="form-group">
-                        <label for="fullName">Nome Completo</label>
-                        <input type="text" id="fullName" name="fullName" placeholder="Digite seu nome completo" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="phone">Celular (WhatsApp)</label>
-                        <input type="tel" id="phone" name="phone" placeholder="(00) 00000-0000" required>
-                    </div>
-                    <div class="form-checkbox">
-                        <input type="checkbox" id="confirmMsg" name="confirmMsg" required>
-                        <label for="confirmMsg">Confirmo que o número acima é meu e aceito receber a confirmação por mensagem/WhatsApp.</label>
-                    </div>
-                    <button type="submit" class="btn-submit">QUERO BENZER</button>
-                </form>
+            <div class="form-wrapper" style="box-shadow: none; background: transparent; padding: 0;">
+                <button type="button" class="btn-submit" onclick="openOptInModal()" style="font-size: 1.3rem; padding: 1.5rem 3rem; background-color: var(--color-accent); color: var(--color-primary); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-transform: uppercase; font-family: var(--font-serif); font-weight: bold; cursor: pointer; border: none; transition: transform 0.2s;">Quero Garantir Minha Vaga Agora</button>
             </div>
+        </div>
+    </section>
+
+    <!-- Modal Modalidade Erico Rocha -->
+    <div id="optInModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+        <div class="form-wrapper multi-step-form" style="margin: 0; max-width: 450px; width: 90%; position: relative; animation: popIn 0.3s ease-out; padding: 2.5rem 2rem;">
+            <button onclick="closeOptInModal()" style="position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.8rem; color: #999; cursor: pointer; padding: 0.5rem;">&times;</button>
+            
+            <form class="capture-form" id="captureForm">
+                <!-- Passo 1: WhatsApp CTA Forte -->
+                <div class="form-step active" id="step1">
+                    <div style="background-color: var(--color-accent); color: var(--color-primary); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; display: inline-block; margin-bottom: 1rem; text-transform: uppercase;">Acesso Seguro</div>
+                    <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size: 1.6rem; text-align: left;">Para qual WhatsApp devemos enviar a sua confirmação?</h3>
+                    <p style="font-size: 0.95rem; margin-bottom: 1.5rem; text-align: left;">A Mestra Gi avisará você por lá sobre a liberação da sua vaga.</p>
+                    <div class="form-group" style="text-align: left;">
+                        <label for="phone">Seu WhatsApp com DDD</label>
+                        <input type="tel" id="phone" name="phone" placeholder="(11) 99999-9999" oninput="applyPhoneMask(this)" required>
+                    </div>
+                    <button type="button" class="btn-submit" id="btnSendCode" style="font-size: 1.1rem; padding: 1.2rem;">Receber Chave de Acesso &rarr;</button>
+                </div>
+
+                <!-- Passo 2: Verificação Código Escassez -->
+                <div class="form-step" id="step2" style="display:none;">
+                    <div style="background-color: var(--color-primary); color: var(--color-accent); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; display: inline-block; margin-bottom: 1rem; text-transform: uppercase;">Quase lá</div>
+                    <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size: 1.6rem; text-align: left;">Chave Radiante Enviada!</h3>
+                    <p style="font-size: 0.95rem; margin-bottom: 1.5rem; text-align: left;">A Mestra Gi enviou uma chave de acesso segura pro seu WhatsApp agora mesmo. Digite abaixo para liberar sua vaga suspensa.</p>
+                    <div class="form-group" style="text-align: left;">
+                        <label for="valCode">Chave de Acesso</label>
+                        <input type="text" id="valCode" name="valCode" placeholder="Ex: 5892" maxlength="4" style="font-size: 1.5rem; letter-spacing: 5px; text-align: center;">
+                    </div>
+                    <button type="button" class="btn-submit" id="btnVerifyCode" style="font-size: 1.1rem; padding: 1.2rem;">Confirmar Vaga e Iniciar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <style>
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
         </div>
     </section>
 

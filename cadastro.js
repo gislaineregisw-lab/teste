@@ -1,0 +1,262 @@
+// Lógica inteligente de Goiânia vs Online
+window.toggleOnlineOption = function() {
+    const onlineBlock = document.getElementById('onlineOptionBlock');
+    const loc = document.querySelector('input[name="location"]:checked');
+    const formatRbs = document.querySelectorAll('input[name="format"]');
+    
+    if (loc && loc.value === 'Fora') {
+        onlineBlock.style.display = 'block';
+        formatRbs.forEach(rb => rb.required = true);
+    } else {
+        onlineBlock.style.display = 'none';
+        formatRbs.forEach(rb => {
+            rb.required = false;
+            rb.checked = false; // reset
+        });
+    }
+};
+
+// Lógica de Máscara de Telefone (UX/UI) Automática
+window.applyPhoneMask = function(input) {
+    let v = input.value.replace(/\D/g, ''); // só extrai números
+    if (v.length > 2) v = `(${v.slice(0, 2)}) ` + v.slice(2);
+    if (v.length > 10) v = v.slice(0, 10) + '-' + v.slice(10);
+    if (v.length > 15) v = v.slice(0, 15); // limite formatado
+    input.value = v;
+};
+
+// Lógica inteligente de Companhias e Avatares
+window.toggleAvatars = function() {
+    const cat = document.querySelector('input[name="category"]:checked');
+    const step2 = document.getElementById('cadStep2');
+    const inputs = document.querySelectorAll('#cadStep2 input');
+    const babyBlock = document.getElementById('babyNameBlock');
+    const babyInput = document.getElementById('babyName');
+
+    if (cat && (cat.value === 'Família' || cat.value === 'Grupo de Amigos')) {
+        step2.style.display = 'block';
+        inputs.forEach(i => i.required = true);
+    } else {
+        step2.style.display = 'none';
+        inputs.forEach(i => {
+            i.required = false;
+            i.value = '';
+        });
+    }
+
+    if (cat && cat.value === 'Bebê/Criança') {
+        babyBlock.style.display = 'block';
+        babyInput.required = true;
+    } else {
+        babyBlock.style.display = 'none';
+        babyInput.required = false;
+        babyInput.value = '';
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- INTELIGÊNCIA GEOGRÁFICA (Haversine & IP API) ---
+    function deg2rad(deg) { return deg * (Math.PI/180); }
+    function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+        const R = 6371; 
+        const dLat = deg2rad(lat2-lat1);  
+        const dLon = deg2rad(lon2-lon1); 
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2); 
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+        return R * c; 
+    }
+    
+    // Coordenadas de Goiânia: -16.6869, -49.2643
+    fetch('https://ipapi.co/json/')
+        .then(res => res.json())
+        .then(data => {
+            if(data && data.latitude && data.longitude) {
+                const dist = getDistanceFromLatLonInKm(-16.6869, -49.2643, data.latitude, data.longitude);
+                console.log('Distância de GYN:', dist.toFixed(2), 'km');
+                // Filtro de Comprometimento: 250km de raio (engloba Brasília e todo o Entorno)
+                if(dist > 250) {
+                    document.getElementById('onlineOptionBlock').style.display = 'block';
+                    window.isFarAway = true;
+                } else {
+                    window.isFarAway = false;
+                }
+            }
+        })
+        .catch(err => {
+            console.error('IP Geolocation bloqueado ou falhou:', err);
+            window.isFarAway = false; // Em caso de falha de AdBlocker, forçamos presencial (Padrão de Comprometimento).
+        });
+
+    const btnAddComp = document.getElementById('btnCadAddCompanion');
+
+    // ----- ARQUITETURA DE RECORRÊNCIA E LOGIN EXPRESSO -----
+    const phoneSession = localStorage.getItem('currentBenzecaoPhone') || 'numero_desconhecido';
+    const isRecurrent = localStorage.getItem('recurrence_' + phoneSession);
+    
+    if (isRecurrent && phoneSession !== 'numero_desconhecido') {
+        const visitCount = parseInt(isRecurrent) + 1;
+        
+        // Ativa o Banners
+        document.getElementById('expressWelcomeBanner').style.display = 'block';
+        document.getElementById('visitCounterDisplay').textContent = visitCount;
+        
+        // Oculta o Mega Questionário
+        document.getElementById('recurrentHiddenSection').style.display = 'none';
+        
+        // Remove exigência dos campos para não bloquear o avanço
+        const hiddenInputs = document.querySelectorAll('#recurrentHiddenSection input, #recurrentHiddenSection select, #recurrentHiddenSection textarea');
+        hiddenInputs.forEach(input => input.required = false);
+
+        // Mostra o botão de Submit Final de cara e esconde o botão do meio
+        document.getElementById('parte2').style.display = 'block';
+        const btnMeio = document.getElementById('btnAvançarMeio');
+        if(btnMeio) btnMeio.style.display = 'none';
+        
+        // Autopreenchimento de Perfil Base
+        const savedName = localStorage.getItem('userName_' + phoneSession);
+        const savedEmail = localStorage.getItem('userEmail_' + phoneSession);
+        const savedProf = localStorage.getItem('userProf_' + phoneSession);
+        
+        if(savedName) document.getElementById('fullName').value = savedName;
+        if(savedEmail) document.getElementById('email').value = savedEmail;
+        if(savedProf) document.getElementById('profession').value = savedProf;
+    }
+    // ---------------------------------------------------------
+
+    const btnMeio = document.getElementById('btnAvançarMeio');
+    if(btnMeio) {
+        btnMeio.addEventListener('click', () => {
+            const nameVal = document.getElementById('fullName').value.trim();
+            const emailVal = document.getElementById('email').value.trim();
+            const catChecked = document.querySelector('input[name="category"]:checked');
+            
+            if(!nameVal || !emailVal) {
+                alert("Por favor, preencha o Seu Nome Completo e o E-mail.");
+                return;
+            }
+            
+            if(window.isFarAway) {
+                const formatChecked = document.querySelector('input[name="format"]:checked');
+                if(!formatChecked) {
+                    alert("Como você é de fora de Goiânia/Entorno, nos informe se o seu formato deseja ser Presencial ou Online.");
+                    return;
+                }
+            }
+            
+            if(!catChecked) {
+                alert("Por favor, escolha uma das opções sobre 'Para quem é a benzeção'.");
+                return;
+            }
+
+            if(catChecked.value === 'Bebê/Criança') {
+                const bName = document.getElementById('babyName').value.trim();
+                if(!bName) {
+                    alert("Por favor, informe o nome do bebê ou criança.");
+                    return;
+                }
+            }
+
+            if (catChecked.value === 'Família' || catChecked.value === 'Grupo de Amigos') {
+                const names = document.querySelectorAll('.comp-name');
+                const phones = document.querySelectorAll('.comp-phone');
+                let isCompValid = true;
+                for(let i=0; i<names.length; i++) {
+                    if(names[i].value.trim() === '' || phones[i].value.trim() === '') {
+                        isCompValid = false;
+                        break;
+                    }
+                }
+                if(!isCompValid) {
+                    alert("Atenção: Por conter acompanhantes, preencha os nomes completos e o WhatsApp de todos na sua lista extra antes de prosseguir.");
+                    return;
+                }
+            }
+            
+            // Sucesso! Avança mascarando a Parte 1 e mostrando a Parte 2 suavemente
+            document.getElementById('parte1').style.display = 'none';
+            document.getElementById('parte2').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    // Add Dynamic Companion Feature
+    btnAddComp.addEventListener('click', () => {
+        const list = document.getElementById('cadCompanionsList');
+        const entry = document.createElement('div');
+        entry.className = 'companion-entry';
+        entry.innerHTML = `
+            <input type="text" placeholder="Nome Completo do Convidado" class="comp-name" required>
+            <input type="tel" placeholder="(11) 99999-9999" class="comp-phone" oninput="applyPhoneMask(this)" required>
+        `;
+        list.appendChild(entry);
+    });
+
+    // Final Submit Handle
+    const form = document.getElementById('cadastroAvancadoForm');
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        // Validação da Modalidade (Goiânia vs Fora -> Online)
+        const locChecked = document.querySelector('input[name="location"]:checked');
+        const formatChecked = document.querySelector('input[name="format"]:checked');
+        if(locChecked && locChecked.value === 'Fora' && !formatChecked) {
+            alert("Como você é de fora de Goiânia, por favor nos informe se o formato será Presencial ou Online.");
+            return;
+        }
+
+        // Validação do Grupo de Acompanhantes
+        const cat = document.querySelector('input[name="category"]:checked');
+        if (cat && (cat.value === 'Família' || cat.value === 'Grupo de Amigos')) {
+            const names = document.querySelectorAll('.comp-name');
+            const phones = document.querySelectorAll('.comp-phone');
+            let isCompValid = true;
+            for(let i=0; i<names.length; i++) {
+                if(names[i].value.trim() === '' || phones[i].value.trim() === '') {
+                    isCompValid = false;
+                    break;
+                }
+            }
+            if(!isCompValid) {
+                alert("Por favor, preencha o Nome e o WhatsApp de todos os convidados adicionados na lista.");
+                return;
+            }
+        }
+        
+        // --------- REGISTRO DE TRÁFEGO RECORRENTE ---------
+        if(phoneSession !== 'numero_desconhecido') {
+            let currentVisits = parseInt(localStorage.getItem('recurrence_' + phoneSession) || '0');
+            localStorage.setItem('recurrence_' + phoneSession, currentVisits + 1);
+            
+            // Salva o perfil básico para autopreencher depois
+            localStorage.setItem('userName_' + phoneSession, document.getElementById('fullName').value);
+            localStorage.setItem('userEmail_' + phoneSession, document.getElementById('email').value);
+        }
+        // --------------------------------------------------
+
+        const btn = document.getElementById('btnFinalSubmit');
+        btn.textContent = 'RESERVANDO SUA VAGA E ENVIANDO RELATO...';
+        btn.disabled = true;
+
+        setTimeout(() => {
+            form.innerHTML = `
+                <div style="text-align: center; padding: 1rem 0; animation: fadeIn 0.8s ease;">
+                    <img src="images/escolhidas-por-rafael/7.JPEG" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; margin-bottom:1rem; border:4px solid var(--color-primary);">
+                    <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size:1.8rem;">Vaga Reservada com Sucesso!</h3>
+                    <p style="font-size:0.95rem; margin-bottom: 2rem; color:#555;">✔️ A Mestra Gi já recebeu o seu relato e as coordenadas do seu WhatsApp.</p>
+                    
+                    <div style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light)); border-radius:12px; padding:2rem; text-align:center; box-shadow: 0 10px 20px rgba(0,0,0,0.15);">
+                        <h4 style="color:var(--color-accent); margin-bottom:1rem; font-size:1.3rem; font-family: var(--font-serif);">A Corrente do Bem: Um Chamado Especial</h4>
+                        <p style="color:#f9f9f9; font-size:1rem; line-height: 1.6; margin-bottom: 1.5rem;">O Instituto Cantuá mantém ativamente o nosso portal celestial gratuito para a sociedade. A Mestra Gi atende centenas de famílias de forma solidária com imenso amor.<br><br>Se você sentiu paz ao garantir a sua vaga hoje e o seu coração sentir de colaborar com os altos desafios financeiros do <strong>tratamento de saúde do filho da Mestra Gi nos EUA</strong>, não hesite: qualquer contribuição faz a roda do milagre girar.</p>
+                        
+                        <a href="#" style="display:inline-block; background-color: var(--color-accent); color: var(--color-primary); font-weight: bold; font-family: var(--font-serif); font-size: 1rem; padding: 1.2rem 2rem; border-radius: 4px; text-decoration: none; text-transform: uppercase; margin-bottom: 1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.2s;">
+                            💜 Fazer Contribuição Voluntária
+                        </a>
+                        <p style="color: rgba(255,255,255,0.6); font-size:0.8rem; margin-top: 0.5rem;">(Sua contribuição será redirecionada pelo sistema de doações)</p>
+                    </div>
+                </div>
+            `;
+        }, 1800);
+    });
+
+});

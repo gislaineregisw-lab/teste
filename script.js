@@ -4,6 +4,22 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
+    window.applyPhoneMask = function(input) {
+        let v = input.value.replace(/\D/g, '');
+        if (v.length > 2) v = `(${v.slice(0, 2)}) ` + v.slice(2);
+        if (v.length > 10) v = v.slice(0, 10) + '-' + v.slice(10);
+        if (v.length > 15) v = v.slice(0, 15);
+        input.value = v;
+    };
+
+    window.openOptInModal = function() {
+        document.getElementById('optInModal').style.display = 'flex';
+    };
+    
+    window.closeOptInModal = function() {
+        document.getElementById('optInModal').style.display = 'none';
+    };
+
     // 1. Scroll-driven video playback (Scrubbing effect)
     // The user wants video 2 to scrub based on scroll, so they understand they are controlling it.
     
@@ -78,27 +94,44 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. Form Submission Handling
-    const form = document.getElementById('captureForm');
-    if (form) {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const btn = form.querySelector('.btn-submit');
-            const originalText = btn.textContent;
-            
-            btn.textContent = 'Enviando...';
-            btn.disabled = true;
-            
-            // Simulate API Call
+    // 3. Form Whatsapp Logic
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+
+    const btnSendCode = document.getElementById('btnSendCode');
+    const btnVerifyCode = document.getElementById('btnVerifyCode');
+
+    const phoneInputReq = document.getElementById('phone');
+    const valCodeInput = document.getElementById('valCode');
+
+    if(btnSendCode) {
+        btnSendCode.addEventListener('click', () => {
+            if(phoneInputReq.value.length < 14) {
+                alert("Por favor, digite um WhatsApp válido (com DDD) para avançar.");
+                return;
+            }
+            btnSendCode.textContent = 'Enviando...';
             setTimeout(() => {
-                form.innerHTML = `
-                    <div style="text-align: center; padding: 2rem;">
-                        <h3 style="color: var(--color-primary); margin-bottom: 1rem;">Gratidão!</h3>
-                        <p>Recebemos seus dados com sucesso.</p>
-                        <p>Fique atento(a) ao seu WhatsApp, enviaremos sua confirmação em breve.</p>
-                    </div>
-                `;
-            }, 1000);
+                step1.style.display = 'none';
+                step2.style.display = 'block';
+            }, 800);
+        });
+    }
+
+    if(btnVerifyCode) {
+        btnVerifyCode.addEventListener('click', () => {
+            if(valCodeInput.value.length < 4) {
+                alert("Digite o código de 4 dígitos (pode colocar qualquer um numérico).");
+                return;
+            }
+            btnVerifyCode.textContent = 'Verificando e Redirecionando...';
+            // Simula um "Login Invisível" salvando o telefone no Local Storage
+            const phoneVal = document.getElementById('phone').value;
+            localStorage.setItem('currentBenzecaoPhone', phoneVal);
+
+            setTimeout(() => {
+                window.location.href = 'cadastro.html';
+            }, 800);
         });
     }
 

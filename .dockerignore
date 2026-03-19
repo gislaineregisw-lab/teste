@@ -1,0 +1,8 @@
+.git
+.DS_Store
+docs/
+video/nao-vou-usar/
+CLAUDE.md
+README.md
+*.md
+node_modules
