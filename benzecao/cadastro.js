@@ -1,10 +1,9 @@
 // Lógica inteligente de Goiânia vs Online
 window.toggleOnlineOption = function() {
     const onlineBlock = document.getElementById('onlineOptionBlock');
-    const loc = document.querySelector('input[name="location"]:checked');
     const formatRbs = document.querySelectorAll('input[name="format"]');
     
-    if (loc && loc.value === 'Fora') {
+    if (window.isFarAway) {
         onlineBlock.style.display = 'block';
         formatRbs.forEach(rb => rb.required = true);
     } else {
@@ -57,6 +56,8 @@ window.toggleAvatars = function() {
 document.addEventListener('DOMContentLoaded', () => {
 
     // --- INTELIGÊNCIA GEOGRÁFICA (Haversine & IP API) ---
+    window.isFarAway = false;
+
     function deg2rad(deg) { return deg * (Math.PI/180); }
     function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
         const R = 6371; 
@@ -76,16 +77,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.log('Distância de GYN:', dist.toFixed(2), 'km');
                 // Filtro de Comprometimento: 250km de raio (engloba Brasília e todo o Entorno)
                 if(dist > 250) {
-                    document.getElementById('onlineOptionBlock').style.display = 'block';
                     window.isFarAway = true;
                 } else {
                     window.isFarAway = false;
                 }
+                window.toggleOnlineOption();
             }
         })
         .catch(err => {
             console.error('IP Geolocation bloqueado ou falhou:', err);
             window.isFarAway = false; // Em caso de falha de AdBlocker, forçamos presencial (Padrão de Comprometimento).
+            window.toggleOnlineOption();
         });
 
     const btnAddComp = document.getElementById('btnCadAddCompanion');
@@ -116,11 +118,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // Autopreenchimento de Perfil Base
         const savedName = localStorage.getItem('userName_' + phoneSession);
         const savedEmail = localStorage.getItem('userEmail_' + phoneSession);
-        const savedProf = localStorage.getItem('userProf_' + phoneSession);
         
         if(savedName) document.getElementById('fullName').value = savedName;
         if(savedEmail) document.getElementById('email').value = savedEmail;
-        if(savedProf) document.getElementById('profession').value = savedProf;
     }
     // ---------------------------------------------------------
 
@@ -197,10 +197,8 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', (e) => {
         e.preventDefault();
 
-        // Validação da Modalidade (Goiânia vs Fora -> Online)
-        const locChecked = document.querySelector('input[name="location"]:checked');
         const formatChecked = document.querySelector('input[name="format"]:checked');
-        if(locChecked && locChecked.value === 'Fora' && !formatChecked) {
+        if(window.isFarAway && !formatChecked) {
             alert("Como você é de fora de Goiânia, por favor nos informe se o formato será Presencial ou Online.");
             return;
         }

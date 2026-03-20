@@ -9,7 +9,7 @@ Todas as imagens da galeria foram redimensionadas para **800px de largura** (exi
 | # | Arquivo | Tamanho atual | Tamanho original | Caminho |
 |---|---------|--------------|-----------------|---------|
 | 1 | 1.jpg | 161 KB | 6.3 MB | `images/escolhidas-por-rafael/` |
-| 2 | 2.png | 83 KB | 83 KB | `images/` (raiz, não foi alterada) |
+| 2 | 2.jpg | 83 KB | 83 KB | `images/` (normalizada para JPG) |
 | 3 | 3.JPG | 139 KB | 139 KB | `images/escolhidas-por-rafael/` |
 | 4 | 4.jpg | 98 KB | 8.4 MB | `images/escolhidas-por-rafael/` |
 | 5 | 5.JPEG | 210 KB | 763 KB | `images/escolhidas-por-rafael/` |

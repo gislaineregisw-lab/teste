@@ -20,7 +20,7 @@ O que cada arquivo faz e onde estão as partes críticas.
 
 | Arquivo | Função |
 |---------|--------|
-| `Dockerfile` | Build com nginx:alpine. Copia apenas arquivos do site (não copia docs, .git, vídeos não usados) |
+| `Dockerfile` | Build com nginx:alpine. Copia apenas os arquivos do site dentro de `benzecao/` |
 | `nginx.conf` | Gzip para HTML/CSS/JS. Cache 30 dias para mídia, 7 dias para CSS/JS. Fallback para `/index.html` |
 | `.dockerignore` | Exclui `.git/`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modules` |
 
@@ -30,14 +30,15 @@ O que cada arquivo faz e onde estão as partes críticas.
 
 | Diretório | Conteúdo |
 |-----------|----------|
-| `video/video1.mp4` | Hero autoplay (19 MB, 1080p) |
+| `video/video1.mp4` | Hero autoplay fallback (7.2 MB, 900p) |
+| `video/video1.webm` | Hero autoplay preferencial (3.4 MB) |
 | `video/video2.mp4` | Scroll-scrubbing (1.8 MB, 720p, keyframes frequentes) |
-| `video/video3.mp4` | Atmosfera autoplay (1.0 MB, 720p) |
-| `video/*_original.mp4` | Backups dos vídeos antes da compressão |
+| `video/video3.mp4` | Atmosfera autoplay fallback (1.0 MB, 720p) |
+| `video/video3.webm` | Atmosfera autoplay preferencial (796 KB) |
 | `images/hero-poster.jpg` | Poster do hero video |
 | `images/video2-poster.jpg` | Poster do video2 |
 | `images/video3-poster.jpg` | Poster do video3 |
-| `images/2.png` | Imagem 2 da galeria (raiz) |
+| `images/2.jpg` | Imagem 2 da galeria (raiz) |
 | `images/escolhidas-por-rafael/` | 9 fotos da galeria (1-10, exceto 2) |
 
 ---
@@ -69,8 +70,8 @@ O que cada arquivo faz e onde estão as partes críticas.
 ```
 index.html ──→ style.css (estilos)
            ──→ script.js (scroll-scrubbing, form)
-           ──→ video/video1.mp4, video2.mp4, video3.mp4
-           ──→ images/ (galeria + posters)
+           ──→ video/video1.webm|mp4, video2.mp4, video3.webm|mp4
+           ──→ images/ (galeria + posters + avif/webp/jpg)
            ──→ cadastro.html (redirect após formulário)
 
 cadastro.html ──→ style.css (mesmos estilos)
@@ -78,7 +79,7 @@ cadastro.html ──→ style.css (mesmos estilos)
               ──→ localStorage: lê 'currentBenzecaoPhone' (salvo no index.html)
 
 Dockerfile ──→ nginx.conf (config do servidor)
-           ──→ Copia: *.html, *.css, *.js, images/, video/*.mp4
+           ──→ Copia: benzecao/*.html, *.css, *.js, favicon, images/, video/
 ```
 
 > **IMPORTANTE:** `currentBenzecaoPhone` no localStorage é a ponte entre index.html e cadastro.html. Se mudar essa chave, atualize os dois arquivos.

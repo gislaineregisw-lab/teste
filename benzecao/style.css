@@ -100,6 +100,7 @@ a {
     align-items: center;
     justify-content: center;
     background-color: #000;
+    isolation: isolate;
 }
 
 .hero-video, .bg-video {
@@ -119,6 +120,7 @@ a {
     position: relative;
     width: 100vw;
     height: 150vh; /* Extra height for scroll scrubbing */
+    isolation: isolate;
 }
 
 /* Video 2 container (sticky for scrub effect) */
@@ -134,6 +136,37 @@ a {
     height: 100vh;
     object-fit: cover;
     z-index: 1;
+}
+
+.video-poster-shell {
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.video-poster-shell.sticky-poster {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+}
+
+.video-poster-shell img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+[data-video-shell].is-video-ready > .video-poster-shell {
+    opacity: 0;
+    visibility: hidden;
 }
 
 .video-overlay {
@@ -339,6 +372,12 @@ a {
     object-fit: cover;
     transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     background-color: #ddd; /* fallback */
+}
+
+.gallery-item picture {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .gallery-item:hover img {
