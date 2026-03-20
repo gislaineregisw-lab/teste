@@ -50,5 +50,10 @@ git add . && git commit -m "mensagem" && git push origin main
 - Comprimir vídeos ANTES de comitar (deploy lento com vídeos grandes)
 - Chave localStorage `currentBenzecaoPhone` é usada entre index.html e cadastro.html
 
+## Tags (versionamento)
+- Formato obrigatório: `vX.Y - Descrição da mudança` (ex: `v1.7 - Adicionar formulário de contato`)
+- Só criar tags quando o usuário pedir explicitamente
+- Última tag: v1.6
+
 ## Repositório
 https://github.com/gislaineregisw-lab/benzecao-rafael
