@@ -72,7 +72,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const scrubVideo = document.getElementById('video2');
 
     if (scrubVideoContainer && scrubVideo) {
+        const SCRUB_PHASE_OFF = 'off';
+        const SCRUB_PHASE_PRELOAD = 'preload';
+        const SCRUB_PHASE_ACTIVE = 'active';
+        const scrubFrameStep = 0.1;
+        const scrubSeekThreshold = 0.08;
+
         const scrubState = {
+            phase: SCRUB_PHASE_OFF,
             hasRequestedLoad: false,
             isNearSection: false,
             isReady: false,
@@ -83,9 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
             appliedTime: 0,
             preloadStartY: 0,
             activeStartY: 0,
-            activeEndY: 0
+            activeEndY: 0,
+            resetStartY: 0,
+            resetEndY: 0
         };
-        const scrubTolerance = 0.03;
 
         function requestScrubLoad() {
             if (scrubState.hasRequestedLoad) return;
@@ -95,76 +103,116 @@ document.addEventListener('DOMContentLoaded', () => {
             scrubVideo.load();
         }
 
+        function clamp(value, min, max) {
+            return Math.min(max, Math.max(min, value));
+        }
+
+        function quantizeTime(time) {
+            if (!Number.isFinite(time)) return 0;
+            return Math.round(time / scrubFrameStep) * scrubFrameStep;
+        }
+
+        function applyScrubSeek(nextTime) {
+            const boundedTime = clamp(nextTime, 0, scrubVideo.duration || 0);
+
+            scrubState.seekPending = true;
+            scrubState.appliedTime = boundedTime;
+
+            if (typeof scrubVideo.fastSeek === 'function') {
+                scrubVideo.fastSeek(boundedTime);
+                return;
+            }
+
+            scrubVideo.currentTime = boundedTime;
+        }
+
         function measureScrubBounds() {
             const rect = scrubVideoContainer.getBoundingClientRect();
             const top = rect.top + window.scrollY;
             const scrollRange = Math.max(1, scrubVideoContainer.offsetHeight - window.innerHeight);
             const preloadOffset = Math.min(Math.max(window.innerHeight * 0.22, 120), 220);
             const activationOffset = Math.min(Math.max(window.innerHeight * 0.12, 80), 140);
+            const resetOffset = Math.min(Math.max(window.innerHeight * 0.24, 160), 280);
 
             scrubState.preloadStartY = Math.max(0, top - preloadOffset);
             scrubState.activeStartY = Math.max(0, top - activationOffset);
             scrubState.activeEndY = top + scrollRange;
+            scrubState.resetStartY = Math.max(0, scrubState.preloadStartY - resetOffset);
+            scrubState.resetEndY = scrubState.activeEndY + resetOffset;
+        }
+
+        function updateScrubPhase(scrollY) {
+            scrubState.isNearSection = scrollY >= scrubState.preloadStartY && scrollY <= scrubState.activeEndY;
+            scrubState.isActive = scrollY >= scrubState.activeStartY && scrollY <= scrubState.activeEndY;
+
+            if (scrubState.isActive) {
+                scrubState.phase = SCRUB_PHASE_ACTIVE;
+            } else if (scrubState.isNearSection) {
+                scrubState.phase = SCRUB_PHASE_PRELOAD;
+            } else {
+                scrubState.phase = SCRUB_PHASE_OFF;
+            }
+
+            if (!scrubState.hasRequestedLoad && scrubState.phase !== SCRUB_PHASE_OFF) {
+                requestScrubLoad();
+            }
         }
 
         function updateDesiredTime(scrollY) {
-            scrubState.isNearSection = scrollY >= scrubState.preloadStartY && scrollY <= scrubState.activeEndY;
+            updateScrubPhase(scrollY);
 
-            if (!scrubState.hasRequestedLoad && scrubState.isNearSection) {
-                requestScrubLoad();
-            }
-
-            scrubState.isActive = scrollY >= scrubState.activeStartY && scrollY <= scrubState.activeEndY;
-
-            if (!scrubState.isActive) {
+            if (scrubState.phase !== SCRUB_PHASE_ACTIVE || !scrubVideo.duration) {
                 scrubState.desiredTime = 0;
                 return;
             }
 
             const scrollRange = Math.max(1, scrubState.activeEndY - scrubState.activeStartY);
             const progress = Math.max(0, Math.min(1, (scrollY - scrubState.activeStartY) / scrollRange));
-            scrubState.desiredTime = progress * scrubVideo.duration;
+            scrubState.desiredTime = clamp(quantizeTime(progress * scrubVideo.duration), 0, scrubVideo.duration);
         }
 
-        function resetScrubVideo() {
+        function resetScrubVideo(scrollY) {
             if (!scrubState.isReady || scrubState.seekPending) {
                 return;
             }
 
-            if (scrubState.appliedTime <= scrubTolerance && scrubVideo.currentTime <= scrubTolerance) {
+            const isFarOutsideSection = scrollY <= scrubState.resetStartY || scrollY >= scrubState.resetEndY;
+            if (!isFarOutsideSection) {
                 return;
             }
 
-            scrubState.seekPending = true;
+            if (scrubState.appliedTime <= scrubSeekThreshold && scrubVideo.currentTime <= scrubSeekThreshold) {
+                return;
+            }
+
             scrubState.desiredTime = 0;
-            scrubState.appliedTime = 0;
-            scrubVideo.currentTime = 0;
+            applyScrubSeek(0);
         }
 
         function syncScrubVideo() {
             scrubState.rafId = 0;
-            updateDesiredTime(window.scrollY);
+            const scrollY = window.scrollY;
+
+            updateDesiredTime(scrollY);
 
             if (!scrubState.isReady) {
                 return;
             }
 
-            if (!scrubState.isActive) {
-                resetScrubVideo();
+            if (scrubState.phase === SCRUB_PHASE_OFF) {
+                resetScrubVideo(scrollY);
                 return;
             }
 
-            if (scrubState.seekPending) {
+            if (scrubState.phase !== SCRUB_PHASE_ACTIVE || scrubState.seekPending) {
                 return;
             }
 
-            if (Math.abs(scrubState.appliedTime - scrubState.desiredTime) <= scrubTolerance) {
+            if (Math.abs(scrubState.appliedTime - scrubState.desiredTime) < scrubSeekThreshold) {
                 return;
             }
 
-            scrubState.seekPending = true;
-            scrubState.appliedTime = scrubState.desiredTime;
-            scrubVideo.currentTime = scrubState.desiredTime;
+            applyScrubSeek(scrubState.desiredTime);
         }
 
         function queueScrubSync() {
@@ -178,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             scrubState.isReady = true;
-            scrubState.appliedTime = scrubVideo.currentTime;
+            scrubState.appliedTime = quantizeTime(scrubVideo.currentTime);
             queueScrubSync();
         }
 
@@ -189,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         scrubVideo.addEventListener('seeked', () => {
             scrubState.seekPending = false;
-            scrubState.appliedTime = scrubVideo.currentTime;
+            scrubState.appliedTime = quantizeTime(scrubVideo.currentTime);
             queueScrubSync();
         });
         scrubVideo.addEventListener('error', () => {
