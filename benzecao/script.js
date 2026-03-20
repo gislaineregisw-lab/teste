@@ -3,6 +3,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    const cadastroPath = document.body.dataset.cadastroPath || 'cadastro.html';
 
     window.applyPhoneMask = function(input) {
         let v = input.value.replace(/\D/g, '');
@@ -15,46 +16,76 @@ document.addEventListener('DOMContentLoaded', () => {
     window.openOptInModal = function() {
         document.getElementById('optInModal').style.display = 'flex';
     };
-    
+
     window.closeOptInModal = function() {
         document.getElementById('optInModal').style.display = 'none';
     };
 
-    function markVideoReady(video) {
-        const shell = video.closest('[data-video-shell]');
-        if (shell) {
-            shell.classList.add('is-video-ready');
+    function safePlay(video) {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
         }
     }
 
-    document.querySelectorAll('[data-autoplay-video]').forEach((video) => {
-        const handleReady = () => markVideoReady(video);
+    const thirdVideoSection = document.querySelector('.third-video');
+    const deferredVideo = document.querySelector('[data-deferred-video]');
 
-        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            handleReady();
-            return;
+    if (thirdVideoSection && deferredVideo) {
+        let hasRequestedLoad = false;
+
+        function requestDeferredVideoLoad() {
+            if (hasRequestedLoad) return;
+
+            hasRequestedLoad = true;
+            deferredVideo.preload = 'auto';
+            deferredVideo.load();
         }
 
-        video.addEventListener('loadeddata', handleReady, { once: true });
-        video.addEventListener('playing', handleReady, { once: true });
-    });
+        function activateDeferredVideo() {
+            requestDeferredVideoLoad();
+            safePlay(deferredVideo);
+        }
 
-    // 1. Scroll-driven video playback (Scrubbing effect)
+        function deactivateDeferredVideo() {
+            deferredVideo.pause();
+        }
+
+        if ('IntersectionObserver' in window) {
+            const deferredVideoObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        activateDeferredVideo();
+                    } else if (entry.boundingClientRect.top > window.innerHeight || entry.boundingClientRect.bottom < 0) {
+                        deactivateDeferredVideo();
+                    }
+                });
+            }, { rootMargin: '400px 0px' });
+
+            deferredVideoObserver.observe(thirdVideoSection);
+        } else {
+            activateDeferredVideo();
+        }
+    }
+
     const scrubVideoContainer = document.getElementById('scroll-video-container-1');
     const scrubVideo = document.getElementById('video2');
 
     if (scrubVideoContainer && scrubVideo) {
         const scrubState = {
+            hasRequestedLoad: false,
+            isNearSection: false,
             isReady: false,
             isActive: false,
-            hasRequestedLoad: false,
-            desiredTime: 0,
-            appliedTime: 0,
             seekPending: false,
             rafId: 0,
-            measureRafId: 0
+            desiredTime: 0,
+            appliedTime: 0,
+            preloadStartY: 0,
+            activeStartY: 0,
+            activeEndY: 0
         };
-        const scrubTolerance = 0.08;
+        const scrubTolerance = 0.03;
 
         function requestScrubLoad() {
             if (scrubState.hasRequestedLoad) return;
@@ -64,97 +95,94 @@ document.addEventListener('DOMContentLoaded', () => {
             scrubVideo.load();
         }
 
-        function applyDesiredTime() {
-            if (!scrubState.isReady || scrubState.rafId) return;
+        function measureScrubBounds() {
+            const rect = scrubVideoContainer.getBoundingClientRect();
+            const top = rect.top + window.scrollY;
+            const scrollRange = Math.max(1, scrubVideoContainer.offsetHeight - window.innerHeight);
+            const preloadOffset = Math.min(Math.max(window.innerHeight * 0.22, 120), 220);
+            const activationOffset = Math.min(Math.max(window.innerHeight * 0.12, 80), 140);
 
-            scrubState.rafId = requestAnimationFrame(() => {
-                scrubState.rafId = 0;
-
-                const nextTime = Math.max(0, Math.min(scrubVideo.duration || 0, scrubState.desiredTime));
-                const currentDelta = Math.abs(scrubVideo.currentTime - nextTime);
-                const desiredDelta = Math.abs(scrubState.appliedTime - nextTime);
-
-                if (currentDelta <= scrubTolerance && desiredDelta <= scrubTolerance) {
-                    scrubState.appliedTime = nextTime;
-                    return;
-                }
-
-                if (scrubState.seekPending) {
-                    return;
-                }
-
-                scrubState.seekPending = true;
-                scrubState.appliedTime = nextTime;
-                scrubVideo.currentTime = nextTime;
-            });
+            scrubState.preloadStartY = Math.max(0, top - preloadOffset);
+            scrubState.activeStartY = Math.max(0, top - activationOffset);
+            scrubState.activeEndY = top + scrollRange;
         }
 
-        function queueScrubMeasure() {
-            if (scrubState.measureRafId) return;
+        function updateDesiredTime(scrollY) {
+            scrubState.isNearSection = scrollY >= scrubState.preloadStartY && scrollY <= scrubState.activeEndY;
 
-            scrubState.measureRafId = requestAnimationFrame(() => {
-                scrubState.measureRafId = 0;
+            if (!scrubState.hasRequestedLoad && scrubState.isNearSection) {
+                requestScrubLoad();
+            }
 
-                const rect = scrubVideoContainer.getBoundingClientRect();
-                const windowHeight = window.innerHeight;
-                const leadIn = windowHeight * 0.45;
+            scrubState.isActive = scrollY >= scrubState.activeStartY && scrollY <= scrubState.activeEndY;
 
-                if (rect.top <= windowHeight * 1.5) {
-                    requestScrubLoad();
-                }
+            if (!scrubState.isActive) {
+                scrubState.desiredTime = 0;
+                return;
+            }
 
-                scrubState.isActive = rect.top <= windowHeight && rect.bottom >= 0;
+            const scrollRange = Math.max(1, scrubState.activeEndY - scrubState.activeStartY);
+            const progress = Math.max(0, Math.min(1, (scrollY - scrubState.activeStartY) / scrollRange));
+            scrubState.desiredTime = progress * scrubVideo.duration;
+        }
 
-                if (!scrubVideo.duration) {
-                    scrubState.desiredTime = rect.top > 0 ? 0 : scrubState.desiredTime;
-                    return;
-                }
+        function resetScrubVideo() {
+            if (!scrubState.isReady || scrubState.seekPending) {
+                return;
+            }
 
-                if (rect.top <= windowHeight && rect.bottom >= 0) {
-                    const scrollDistance = leadIn - rect.top;
-                    const stickyRange = Math.max(1, (rect.height - windowHeight) * 0.75);
-                    const scrollRange = stickyRange + leadIn;
-                    let scrollFraction = scrollDistance / scrollRange;
-                    scrollFraction = Math.max(0, Math.min(1, scrollFraction));
-                    scrubState.desiredTime = scrollFraction * scrubVideo.duration;
-                } else if (rect.top > windowHeight) {
-                    scrubState.desiredTime = 0;
-                } else if (rect.bottom < windowHeight) {
-                    scrubState.desiredTime = scrubVideo.duration;
-                }
+            if (scrubState.appliedTime <= scrubTolerance && scrubVideo.currentTime <= scrubTolerance) {
+                return;
+            }
 
-                applyDesiredTime();
-            });
+            scrubState.seekPending = true;
+            scrubState.desiredTime = 0;
+            scrubState.appliedTime = 0;
+            scrubVideo.currentTime = 0;
+        }
+
+        function syncScrubVideo() {
+            scrubState.rafId = 0;
+            updateDesiredTime(window.scrollY);
+
+            if (!scrubState.isReady) {
+                return;
+            }
+
+            if (!scrubState.isActive) {
+                resetScrubVideo();
+                return;
+            }
+
+            if (scrubState.seekPending) {
+                return;
+            }
+
+            if (Math.abs(scrubState.appliedTime - scrubState.desiredTime) <= scrubTolerance) {
+                return;
+            }
+
+            scrubState.seekPending = true;
+            scrubState.appliedTime = scrubState.desiredTime;
+            scrubVideo.currentTime = scrubState.desiredTime;
+        }
+
+        function queueScrubSync() {
+            if (scrubState.rafId) return;
+            scrubState.rafId = requestAnimationFrame(syncScrubVideo);
         }
 
         function setScrubReady() {
-            if (scrubVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !scrubVideo.duration) {
+            if (!scrubVideo.duration || scrubVideo.readyState < HTMLMediaElement.HAVE_METADATA) {
                 return;
             }
 
             scrubState.isReady = true;
             scrubState.appliedTime = scrubVideo.currentTime;
-            markVideoReady(scrubVideo);
-            queueScrubMeasure();
+            queueScrubSync();
         }
 
-        if ('IntersectionObserver' in window) {
-            const video2Observer = new IntersectionObserver((entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        requestScrubLoad();
-                        video2Observer.unobserve(entry.target);
-                    }
-                });
-            }, { rootMargin: '1600px 0px' });
-
-            video2Observer.observe(scrubVideoContainer);
-        } else {
-            requestScrubLoad();
-        }
-
-        scrubVideo.addEventListener('loadedmetadata', queueScrubMeasure);
-        scrubVideo.addEventListener('loadeddata', setScrubReady);
+        scrubVideo.addEventListener('loadedmetadata', setScrubReady);
         scrubVideo.addEventListener('canplay', setScrubReady);
         scrubVideo.addEventListener('seeking', () => {
             scrubState.seekPending = true;
@@ -162,45 +190,47 @@ document.addEventListener('DOMContentLoaded', () => {
         scrubVideo.addEventListener('seeked', () => {
             scrubState.seekPending = false;
             scrubState.appliedTime = scrubVideo.currentTime;
-            applyDesiredTime();
+            queueScrubSync();
         });
         scrubVideo.addEventListener('error', () => {
             scrubState.seekPending = false;
         });
 
-        window.addEventListener('scroll', queueScrubMeasure, { passive: true });
-        window.addEventListener('resize', queueScrubMeasure);
-        window.addEventListener('load', queueScrubMeasure, { once: true });
+        window.addEventListener('scroll', queueScrubSync, { passive: true });
+        window.addEventListener('resize', () => {
+            measureScrubBounds();
+            queueScrubSync();
+        });
+        window.addEventListener('load', () => {
+            measureScrubBounds();
+            queueScrubSync();
+        }, { once: true });
 
-        if (scrubVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        measureScrubBounds();
+        if (scrubVideo.readyState >= HTMLMediaElement.HAVE_METADATA) {
             setScrubReady();
         }
-        queueScrubMeasure();
     }
 
-    // 2. Format Phone Number in Form
     const phoneInput = document.getElementById('phone');
     if (phoneInput) {
         phoneInput.addEventListener('input', (e) => {
-            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
+            const x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
             e.target.value = !x[2] ? x[1] : '(' + x[1] + ') ' + x[2] + (x[3] ? '-' + x[3] : '');
         });
     }
 
-    // 3. Form Whatsapp Logic
     const step1 = document.getElementById('step1');
     const step2 = document.getElementById('step2');
-
     const btnSendCode = document.getElementById('btnSendCode');
     const btnVerifyCode = document.getElementById('btnVerifyCode');
-
     const phoneInputReq = document.getElementById('phone');
     const valCodeInput = document.getElementById('valCode');
 
-    if(btnSendCode) {
+    if (btnSendCode) {
         btnSendCode.addEventListener('click', () => {
-            if(phoneInputReq.value.length < 14) {
-                alert("Por favor, digite um WhatsApp válido (com DDD) para avançar.");
+            if (phoneInputReq.value.length < 14) {
+                alert('Por favor, digite um WhatsApp válido (com DDD) para avançar.');
                 return;
             }
             btnSendCode.textContent = 'Enviando...';
@@ -211,21 +241,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if(btnVerifyCode) {
+    if (btnVerifyCode) {
         btnVerifyCode.addEventListener('click', () => {
-            if(valCodeInput.value.length < 4) {
-                alert("Digite o código de 4 dígitos (pode colocar qualquer um numérico).");
+            if (valCodeInput.value.length < 4) {
+                alert('Digite o código de 4 dígitos (pode colocar qualquer um numérico).');
                 return;
             }
             btnVerifyCode.textContent = 'Verificando e Redirecionando...';
-            // Simula um "Login Invisível" salvando o telefone no Local Storage
-            const phoneVal = document.getElementById('phone').value;
-            localStorage.setItem('currentBenzecaoPhone', phoneVal);
+            localStorage.setItem('currentBenzecaoPhone', document.getElementById('phone').value);
 
             setTimeout(() => {
-                window.location.href = 'cadastro.html';
+                window.location.href = cadastroPath;
             }, 800);
         });
     }
-
 });

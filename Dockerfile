@@ -6,8 +6,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Copia nossa config customizada
 COPY nginx.conf /etc/nginx/conf.d/
 
-# Copia a página principal organizada em sua própria pasta
-COPY pagina-principal/index.html /usr/share/nginx/html/index.html
+# Copia a landing oficial na raiz e preserva os assets organizados
+COPY index.html /usr/share/nginx/html/index.html
 COPY benzecao/ /usr/share/nginx/html/benzecao/
 COPY acesso-adm/ /usr/share/nginx/html/acesso-adm/
 
