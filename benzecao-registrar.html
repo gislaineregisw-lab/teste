@@ -8,6 +8,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=3.3">
     <style>
+        html.protected-loading body {
+            opacity: 0;
+            visibility: hidden;
+        }
+        html.protected-ready body {
+            opacity: 1;
+            visibility: visible;
+        }
         body {
             background-color: var(--color-bg-light);
             display: flex;
@@ -32,6 +40,63 @@
             font-size: 2rem;
         }
     </style>
+    <script>
+        (function() {
+            var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
+            var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
+            var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
+
+            function clearAccessSession() {
+                try {
+                    sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+                    sessionStorage.removeItem(ACCESS_PHONE_STORAGE_KEY);
+                    sessionStorage.removeItem(ACCESS_EXPIRES_AT_STORAGE_KEY);
+                } catch (err) {}
+            }
+
+            function resolveLandingPath() {
+                var pathname = window.location.pathname || '';
+                var legacyBase = '/benzecao/';
+                var legacyIndex = pathname.indexOf(legacyBase);
+
+                if (legacyIndex !== -1) {
+                    return pathname.slice(0, legacyIndex + legacyBase.length);
+                }
+
+                return '/';
+            }
+
+            function buildLandingUrl(accessState) {
+                var url = new URL(resolveLandingPath(), window.location.origin);
+                url.searchParams.set('access', accessState || 'required');
+                return url.toString();
+            }
+
+            document.documentElement.classList.add('protected-loading');
+
+            try {
+                var accessToken = sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+                var accessPhone = sessionStorage.getItem(ACCESS_PHONE_STORAGE_KEY);
+                var accessExpiresAt = sessionStorage.getItem(ACCESS_EXPIRES_AT_STORAGE_KEY);
+                var expiresAtMs = Date.parse(accessExpiresAt || '');
+
+                if (!accessToken || !accessPhone || !accessExpiresAt || !Number.isFinite(expiresAtMs)) {
+                    clearAccessSession();
+                    window.location.replace(buildLandingUrl('required'));
+                    return;
+                }
+
+                if (Date.now() > expiresAtMs) {
+                    clearAccessSession();
+                    window.location.replace(buildLandingUrl('expired'));
+                    return;
+                }
+            } catch (err) {
+                clearAccessSession();
+                window.location.replace(buildLandingUrl('required'));
+            }
+        })();
+    </script>
 </head>
 <body>
 

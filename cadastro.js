@@ -7,10 +7,111 @@ var WEBHOOK_URLS = [
 ];
 // IMPORTANTE: Se mudar GOOGLE_SHEETS_URL, atualize tambem APPS_SCRIPT_URL em script.js
 // ======================================
+var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
+var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
+var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
+
+function getAccessSession() {
+    try {
+        var token = sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+        var phone = sessionStorage.getItem(ACCESS_PHONE_STORAGE_KEY);
+        var expiresAt = sessionStorage.getItem(ACCESS_EXPIRES_AT_STORAGE_KEY);
+
+        if (!token || !phone || !expiresAt) {
+            return null;
+        }
+
+        return {
+            token: token,
+            phone: phone,
+            expiresAt: expiresAt
+        };
+    } catch (err) {
+        return null;
+    }
+}
+
+function clearAccessSession() {
+    try {
+        sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+        sessionStorage.removeItem(ACCESS_PHONE_STORAGE_KEY);
+        sessionStorage.removeItem(ACCESS_EXPIRES_AT_STORAGE_KEY);
+    } catch (err) {}
+}
+
+function resolveLandingPathForCurrentPage() {
+    var pathname = window.location.pathname || '';
+    var legacyBase = '/benzecao/';
+    var legacyIndex = pathname.indexOf(legacyBase);
+
+    if (legacyIndex !== -1) {
+        return pathname.slice(0, legacyIndex + legacyBase.length);
+    }
+
+    return '/';
+}
+
+function redirectToLanding(accessState) {
+    clearAccessSession();
+
+    var url = new URL(resolveLandingPathForCurrentPage(), window.location.origin);
+    url.searchParams.set('access', accessState || 'required');
+    window.location.replace(url.toString());
+}
+
+function classifyAccessState(reason) {
+    if (/expir/i.test(reason || '')) {
+        return 'expired';
+    }
+
+    return 'required';
+}
+
+function unlockProtectedCadastro() {
+    document.documentElement.classList.remove('protected-loading');
+    document.documentElement.classList.add('protected-ready');
+}
+
+function validateAccessSession(accessSession) {
+    if (!GOOGLE_SHEETS_URL || !accessSession) {
+        return Promise.resolve({ authorized: false, accessState: 'required' });
+    }
+
+    return fetch(GOOGLE_SHEETS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({
+            action: 'validateAccess',
+            telefone: accessSession.phone,
+            accessToken: accessSession.token
+        })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.authorized) {
+            if (data.telefoneNormalizado) {
+                accessSession.phone = data.telefoneNormalizado;
+                sessionStorage.setItem(ACCESS_PHONE_STORAGE_KEY, data.telefoneNormalizado);
+            }
+
+            if (data.accessExpiresAt) {
+                accessSession.expiresAt = data.accessExpiresAt;
+                sessionStorage.setItem(ACCESS_EXPIRES_AT_STORAGE_KEY, data.accessExpiresAt);
+            }
+
+            return { authorized: true, accessSession: accessSession };
+        }
+
+        return {
+            authorized: false,
+            accessState: classifyAccessState(data.reason)
+        };
+    });
+}
 
 // Coleta todos os dados do formulario e envia para Google Sheets + Webhook (fire-and-forget)
-function coletarEEnviarDados() {
-    var telefone = localStorage.getItem('currentBenzecaoPhone') || 'numero_desconhecido';
+function coletarEEnviarDados(accessSession) {
+    var telefone = accessSession && accessSession.phone ? accessSession.phone : 'numero_desconhecido';
 
     var catEl = document.querySelector('input[name="category"]:checked');
     var categoria = catEl ? catEl.value : '';
@@ -38,6 +139,7 @@ function coletarEEnviarDados() {
         nome: document.getElementById('fullName').value.trim(),
         email: document.getElementById('email').value.trim(),
         telefone: telefone,
+        accessToken: accessSession && accessSession.token ? accessSession.token : '',
         categoria: categoria,
         formato: formato,
         nomeBebe: document.getElementById('babyName').value.trim(),
@@ -132,7 +234,8 @@ window.toggleAvatars = function() {
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+function initProtectedCadastro(accessSession) {
+    unlockProtectedCadastro();
 
     // --- INTELIGÊNCIA GEOGRÁFICA (Haversine & IP API) ---
     window.isFarAway = false;
@@ -176,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnAddComp = document.getElementById('btnCadAddCompanion');
 
     // ----- ARQUITETURA DE RECORRÊNCIA E LOGIN EXPRESSO -----
-    const phoneSession = localStorage.getItem('currentBenzecaoPhone') || 'numero_desconhecido';
+    const phoneSession = accessSession.phone || 'numero_desconhecido';
     const isRecurrent = localStorage.getItem('recurrence_' + phoneSession);
     
     if (isRecurrent && phoneSession !== 'numero_desconhecido') {
@@ -211,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (phoneSession !== 'numero_desconhecido' && GOOGLE_SHEETS_URL) {
         fetch(GOOGLE_SHEETS_URL, {
             method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify({ action: 'checkRecurrence', telefone: phoneSession })
         })
         .then(function(res) { return res.json(); })
@@ -343,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // --------------------------------------------------
 
         // Enviar dados para Google Sheets e Webhook
-        coletarEEnviarDados();
+        coletarEEnviarDados(accessSession);
 
         const btn = document.getElementById('btnFinalSubmit');
         btn.textContent = 'RESERVANDO SUA VAGA E ENVIANDO RELATO...';
@@ -369,5 +473,27 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }, 1800);
     });
+}
 
+document.addEventListener('DOMContentLoaded', () => {
+    const accessSession = getAccessSession();
+
+    if (!accessSession) {
+        redirectToLanding('required');
+        return;
+    }
+
+    validateAccessSession(accessSession)
+        .then(function(result) {
+            if (!result.authorized) {
+                redirectToLanding(result.accessState || 'required');
+                return;
+            }
+
+            initProtectedCadastro(result.accessSession || accessSession);
+        })
+        .catch(function(err) {
+            console.error('[Benzecao] Erro ao validar acesso seguro:', err);
+            redirectToLanding('required');
+        });
 });

@@ -7,7 +7,8 @@
  *
  * Acoes (roteadas pelo campo "action" no payload):
  *   sendCode      — Gera codigo, salva na aba Codigos, envia via Evolution API
- *   verifyCode    — Verifica codigo digitado vs aba Codigos (match + expiracao 5 min)
+ *   verifyCode    — Verifica codigo digitado vs aba Codigos (match + expiracao 5 min) e libera token temporario
+ *   validateAccess — Confere se o token de acesso da sessao ainda esta ativo
  *   saveInscricao — Salva dados completos do cadastro na aba Inscricoes + atualiza aba Usuarios
  *   checkRecurrence — Busca telefone na aba Usuarios e retorna visitas/nome/email
  */
@@ -18,6 +19,7 @@ var EVOLUTION_API_URL = 'https://central-msg-evolution-api.0ati2z.easypanel.host
 var EVOLUTION_API_KEY = 'D7A3E1CC04F1-4BC0-8F8A-88F7769A5B32';
 var EVOLUTION_INSTANCE = 'rafael whatsapp';
 var CODE_EXPIRY_MINUTES = 5;
+var ACCESS_EXPIRY_MINUTES = 30;
 // =======================================
 
 // ---------- HELPERS ----------
@@ -43,6 +45,55 @@ function jsonResponse(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getAccessSheet() {
+  return getOrCreateSheet('Acessos', [
+    'Timestamp', 'Telefone', 'AccessToken', 'ExpiresAt', 'Status'
+  ]);
+}
+
+function generateAccessToken() {
+  return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+}
+
+function findAccessRecord(phone, accessToken) {
+  var sheet = getAccessSheet();
+  var rows = sheet.getDataRange().getValues();
+
+  for (var i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][1]) === phone && String(rows[i][2]) === accessToken) {
+      return {
+        sheet: sheet,
+        row: rows[i],
+        rowIndex: i + 1
+      };
+    }
+  }
+
+  return null;
+}
+
+function revokeActiveAccessesForPhone(phone) {
+  var sheet = getAccessSheet();
+  var rows = sheet.getDataRange().getValues();
+
+  for (var i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][1]) === phone && String(rows[i][4]) === 'ativo') {
+      sheet.getRange(i + 1, 5).setValue('substituido');
+    }
+  }
+}
+
+function consumeAccessIfActive(phone, accessToken) {
+  if (!phone || !accessToken) return;
+
+  var record = findAccessRecord(phone, accessToken);
+  if (!record) return;
+
+  if (String(record.row[4]) === 'ativo') {
+    record.sheet.getRange(record.rowIndex, 5).setValue('consumido');
+  }
 }
 
 // ---------- ACTIONS ----------
@@ -129,10 +180,59 @@ function handleVerifyCode(data) {
   // Verificar match
   if (String(latestMatch[2]) === userCode) {
     sheet.getRange(latestRow, 4).setValue('verificado');
-    return jsonResponse({ status: 'ok', valid: true });
+    revokeActiveAccessesForPhone(phone);
+
+    var accessToken = generateAccessToken();
+    var accessExpiresAt = new Date(Date.now() + ACCESS_EXPIRY_MINUTES * 60 * 1000).toISOString();
+    var accessSheet = getAccessSheet();
+    accessSheet.appendRow([new Date().toISOString(), phone, accessToken, accessExpiresAt, 'ativo']);
+
+    return jsonResponse({
+      status: 'ok',
+      valid: true,
+      accessToken: accessToken,
+      accessExpiresAt: accessExpiresAt,
+      telefoneNormalizado: phone
+    });
   }
 
   return jsonResponse({ status: 'ok', valid: false, reason: 'Codigo incorreto' });
+}
+
+function handleValidateAccess(data) {
+  var phone = cleanPhone(data.telefone || '');
+  var accessToken = String(data.accessToken || '').trim();
+
+  if (!phone || !accessToken) {
+    return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso ausente' });
+  }
+
+  var record = findAccessRecord(phone, accessToken);
+  if (!record) {
+    return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso nao encontrado' });
+  }
+
+  var status = String(record.row[4] || '');
+  if (status !== 'ativo') {
+    return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso indisponivel' });
+  }
+
+  var expiresAt = new Date(record.row[3]);
+  if (!expiresAt.getTime()) {
+    return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso invalido' });
+  }
+
+  if (new Date() > expiresAt) {
+    record.sheet.getRange(record.rowIndex, 5).setValue('expirado');
+    return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso expirado' });
+  }
+
+  return jsonResponse({
+    status: 'ok',
+    authorized: true,
+    telefoneNormalizado: phone,
+    accessExpiresAt: expiresAt.toISOString()
+  });
 }
 
 function handleSaveInscricao(data) {
@@ -186,6 +286,8 @@ function handleSaveInscricao(data) {
     usersSheet.appendRow([phone, data.nome || '', data.email || '', 1, new Date().toISOString()]);
   }
 
+  consumeAccessIfActive(phone, String(data.accessToken || '').trim());
+
   return jsonResponse({ status: 'ok' });
 }
 
@@ -220,6 +322,8 @@ function doPost(e) {
         return handleSendCode(data);
       case 'verifyCode':
         return handleVerifyCode(data);
+      case 'validateAccess':
+        return handleValidateAccess(data);
       case 'saveInscricao':
         return handleSaveInscricao(data);
       case 'checkRecurrence':

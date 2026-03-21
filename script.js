@@ -2,10 +2,29 @@
 var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGipPyljSaTlKDeOF_0BSe1xTD_q39DlEKPBAu_ygZDOPPfnMgRL6T/exec';
 // IMPORTANTE: Se mudar esta URL, atualize tambem GOOGLE_SHEETS_URL em cadastro.js
 // ======================================
+var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
+var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
+var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
 
 /**
  * Benzeção do Cantuá - Interactivity & Scroll FX
  */
+
+function clearBenzecaoAccessSession() {
+    try {
+        sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+        sessionStorage.removeItem(ACCESS_PHONE_STORAGE_KEY);
+        sessionStorage.removeItem(ACCESS_EXPIRES_AT_STORAGE_KEY);
+    } catch (err) {}
+}
+
+function getAccessPromptMessage(accessState) {
+    if (accessState === 'expired') {
+        return 'Sua validacao expirou. Valide seu WhatsApp novamente para continuar sua inscricao.';
+    }
+
+    return 'Valide seu WhatsApp para continuar sua inscricao.';
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const cadastroPath = document.body.dataset.cadastroPath || 'benzecao-registrar.html';
@@ -284,6 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const codeStatusEl = document.getElementById('codeStatus');
     const phoneInputReq = document.getElementById('phone');
     const valCodeInput = document.getElementById('valCode');
+    const accessState = new URLSearchParams(window.location.search).get('access');
 
     var MAX_SEND_ATTEMPTS = 3;
     var sendAttempts = 0;
@@ -300,6 +320,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setCodeStatus(msg) {
         if (codeStatusEl) codeStatusEl.textContent = msg;
+    }
+
+    function persistValidatedAccess(data) {
+        var accessToken = (data && data.accessToken) ? String(data.accessToken).trim() : '';
+        var accessPhone = (data && data.telefoneNormalizado) ? String(data.telefoneNormalizado).trim() : normalizePhone(phoneInputReq.value);
+        var accessExpiresAt = (data && data.accessExpiresAt) ? String(data.accessExpiresAt).trim() : '';
+
+        if (!accessToken || !accessPhone || !accessExpiresAt) {
+            return false;
+        }
+
+        try {
+            clearBenzecaoAccessSession();
+            sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
+            sessionStorage.setItem(ACCESS_PHONE_STORAGE_KEY, accessPhone);
+            sessionStorage.setItem(ACCESS_EXPIRES_AT_STORAGE_KEY, accessExpiresAt);
+            localStorage.removeItem('currentBenzecaoPhone');
+            return true;
+        } catch (err) {
+            console.error('[Benzecao] Erro ao persistir acesso validado:', err);
+            clearBenzecaoAccessSession();
+            return false;
+        }
     }
 
     function resetSendButton() {
@@ -385,6 +428,27 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             setSendStatus(message + ' (Tentativa ' + sendAttempts + '/' + MAX_SEND_ATTEMPTS + ')');
             resetSendButton();
+        }
+    }
+
+    function promptAccessValidationIfNeeded() {
+        if (!accessState || !step1 || !step2) return;
+
+        clearBenzecaoAccessSession();
+        window.openOptInModal();
+        resetSendAttempts();
+        resetVerifyButton();
+        showStep1();
+        hideResendButton();
+        setCodeStatus('');
+        setSendStatus(getAccessPromptMessage(accessState));
+
+        if (valCodeInput) {
+            valCodeInput.value = '';
+        }
+
+        if (phoneInputReq) {
+            phoneInputReq.focus();
         }
     }
 
@@ -492,7 +556,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(function(res) { return res.json(); })
             .then(function(data) {
                 if (data.valid) {
-                    localStorage.setItem('currentBenzecaoPhone', phoneInputReq.value);
+                    if (!persistValidatedAccess(data)) {
+                        setCodeStatus('Validamos sua chave, mas nao conseguimos liberar o acesso seguro. Tente novamente.');
+                        resetVerifyButton();
+                        showResendButton();
+                        return;
+                    }
+
                     setCodeStatus('');
                     btnVerifyCode.textContent = 'Verificado! Redirecionando...';
                     setTimeout(function() {
@@ -512,6 +582,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    promptAccessValidationIfNeeded();
 
     if (phoneInputReq) {
         phoneInputReq.addEventListener('input', function() {
