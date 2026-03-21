@@ -8,7 +8,7 @@ var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGip
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    const cadastroPath = document.body.dataset.cadastroPath || '/benzecao-registrar.html';
+    const cadastroPath = document.body.dataset.cadastroPath || 'benzecao-registrar.html';
 
     window.applyPhoneMask = function(input) {
         let v = input.value.replace(/\D/g, '');

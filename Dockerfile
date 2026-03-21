@@ -11,6 +11,19 @@ COPY index.html benzecao-registrar.html cadastro.html registro.html style.css sc
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
 
+# Espelha a aplicacao em /benzecao/ para sobreviver a deploys antigos
+# que ainda estejam publicados em subpasta no proxy externo.
+RUN mkdir -p /usr/share/nginx/html/benzecao \
+    && ln -s ../index.html /usr/share/nginx/html/benzecao/index.html \
+    && ln -s ../benzecao-registrar.html /usr/share/nginx/html/benzecao/benzecao-registrar.html \
+    && ln -s ../cadastro.html /usr/share/nginx/html/benzecao/cadastro.html \
+    && ln -s ../registro.html /usr/share/nginx/html/benzecao/registro.html \
+    && ln -s ../style.css /usr/share/nginx/html/benzecao/style.css \
+    && ln -s ../script.js /usr/share/nginx/html/benzecao/script.js \
+    && ln -s ../cadastro.js /usr/share/nginx/html/benzecao/cadastro.js \
+    && ln -s ../images /usr/share/nginx/html/benzecao/images \
+    && ln -s ../video /usr/share/nginx/html/benzecao/video
+
 # Porta 80 (padrão nginx)
 EXPOSE 80
 

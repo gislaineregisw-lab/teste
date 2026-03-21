@@ -24,7 +24,7 @@ favicon.ico             → Favicon do site
 images/                 → Galeria (10 fotos, formatos jpg/webp/avif) + posters
 video/                  → 3 vídeos otimizados (mp4 + webm)
 Dockerfile              → Build Docker com nginx:alpine
-nginx.conf              → Gzip, cache, redirect /benzecao/ → /
+nginx.conf              → Gzip, cache, compatibilidade da raiz e da subpasta /benzecao/
 .dockerignore           → Exclui .git, docs, *.md, node_modules
 
 docs/README.md          → ÍNDICE DA DOCUMENTAÇÃO (comece por aqui!)
@@ -53,7 +53,7 @@ git add . && git commit -m "mensagem" && git push origin main
 - Imagens da galeria: max 800px largura (`sips --resampleWidth 800`)
 - Comprimir vídeos ANTES de comitar (deploy lento com vídeos grandes)
 - Chave localStorage `currentBenzecaoPhone` é usada entre index.html e benzecao-registrar.html
-- nginx.conf tem redirect de backward-compatibility: /benzecao/* → /*
+- nginx.conf mantem compatibilidade com publicacao na raiz e tambem com /benzecao/
 
 ## Tags (versionamento)
 - Formato obrigatório: `vX.Y - Descrição da mudança` (ex: `v1.7 - Adicionar formulário de contato`)

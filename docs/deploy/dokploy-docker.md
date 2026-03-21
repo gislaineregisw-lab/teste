@@ -12,6 +12,16 @@ COPY nginx.conf /etc/nginx/conf.d/
 COPY index.html benzecao-registrar.html cadastro.html registro.html style.css script.js cadastro.js /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
+RUN mkdir -p /usr/share/nginx/html/benzecao \
+    && ln -s ../index.html /usr/share/nginx/html/benzecao/index.html \
+    && ln -s ../benzecao-registrar.html /usr/share/nginx/html/benzecao/benzecao-registrar.html \
+    && ln -s ../cadastro.html /usr/share/nginx/html/benzecao/cadastro.html \
+    && ln -s ../registro.html /usr/share/nginx/html/benzecao/registro.html \
+    && ln -s ../style.css /usr/share/nginx/html/benzecao/style.css \
+    && ln -s ../script.js /usr/share/nginx/html/benzecao/script.js \
+    && ln -s ../cadastro.js /usr/share/nginx/html/benzecao/cadastro.js \
+    && ln -s ../images /usr/share/nginx/html/benzecao/images \
+    && ln -s ../video /usr/share/nginx/html/benzecao/video
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
 ```
@@ -20,7 +30,7 @@ CMD ["nginx", "-g", "daemon off;"]
 - **Gzip:** HTML, CSS, JS, SVG (comprime ~70%)
 - **Cache mídia:** 30 dias (`immutable`) para mp4, jpg, png, gif, webp, svg
 - **Cache código:** 7 dias para CSS, JS
-- **Compatibilidade:** `/benzecao/*` reescreve para a raiz, `/cadastro.html` e `/registro.html` redirecionam para `/benzecao-registrar.html`
+- **Compatibilidade:** a app roda na raiz `/`, mas tambem fica espelhada em `/benzecao/` para sobreviver a proxies antigos. `/cadastro.html` e `/registro.html` continuam redirecionando para `/benzecao-registrar.html`
 - **Fallback:** `try_files $uri $uri/ /index.html`
 
 ### .dockerignore
@@ -62,7 +72,7 @@ Exclui: `.git`, `.DS_Store`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modul
 - URL canônica do cadastro: `https://mestragi.com/benzecao-registrar.html`
 - URL legada: `https://mestragi.com/cadastro.html` → redireciona para a canônica
 - URL legada: `https://mestragi.com/registro.html` → redireciona para a canônica
-- URL legada de deploy: `https://mestragi.com/benzecao` → redireciona para `/`
+- URL legada de deploy: `https://mestragi.com/benzecao` → deve idealmente redirecionar para `/`, mas o build agora tambem funciona em `https://mestragi.com/benzecao/` se o proxy antigo ainda estiver ativo
 
 ## Criar Nova Tag
 ```bash
