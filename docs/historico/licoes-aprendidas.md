@@ -66,9 +66,9 @@ sips --resampleWidth 800 -s formatOptions 80 imagem.jpg
 
 ## 7. localStorage `currentBenzecaoPhone` conecta as duas páginas
 
-**O que aconteceu:** O `index.html` salva o telefone do visitante como `currentBenzecaoPhone` no localStorage. O `cadastro.html` lê essa mesma chave para identificar o visitante e mostrar dados de retorno.
+**O que aconteceu:** O `index.html` salva o telefone do visitante como `currentBenzecaoPhone` no localStorage. O `benzecao-registrar.html` (via `cadastro.js`) lê essa mesma chave para identificar o visitante e mostrar dados de retorno.
 
-**A regra:** Se mudar o nome da chave, **atualize os dois arquivos** (`script.js` e `cadastro.js`). Se mudar só um, o fluxo entre as páginas quebra silenciosamente.
+**A regra:** Se mudar o nome da chave, **atualize os dois arquivos** (`script.js` e `cadastro.js`). Se mudar só um, o fluxo entre as páginas quebra silenciosamente. As rotas legadas `cadastro.html` e `registro.html` hoje só redirecionam para a URL canônica.
 
 ---
 

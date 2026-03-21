@@ -9,7 +9,7 @@
 FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/
-COPY index.html cadastro.html style.css script.js cadastro.js favicon.ico /usr/share/nginx/html/
+COPY index.html benzecao-registrar.html cadastro.html registro.html style.css script.js cadastro.js /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
 EXPOSE 80
@@ -20,6 +20,7 @@ CMD ["nginx", "-g", "daemon off;"]
 - **Gzip:** HTML, CSS, JS, SVG (comprime ~70%)
 - **Cache mídia:** 30 dias (`immutable`) para mp4, jpg, png, gif, webp, svg
 - **Cache código:** 7 dias para CSS, JS
+- **Compatibilidade:** `/benzecao/*` reescreve para a raiz, `/cadastro.html` e `/registro.html` redirecionam para `/benzecao-registrar.html`
 - **Fallback:** `try_files $uri $uri/ /index.html`
 
 ### .dockerignore
@@ -55,6 +56,14 @@ Exclui: `.git`, `.DS_Store`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modul
 5. Dokploy: clicar "Deploy" (ou automático se Auto Deploy ativo)
 ```
 
+## Rotas Oficiais e Legadas
+
+- URL principal do site: `https://mestragi.com/`
+- URL canônica do cadastro: `https://mestragi.com/benzecao-registrar.html`
+- URL legada: `https://mestragi.com/cadastro.html` → redireciona para a canônica
+- URL legada: `https://mestragi.com/registro.html` → redireciona para a canônica
+- URL legada de deploy: `https://mestragi.com/benzecao` → redireciona para `/`
+
 ## Criar Nova Tag
 ```bash
 git tag v1.X main
@@ -76,3 +85,4 @@ git push origin refs/tags/v1.X
 - O `.dockerignore` evita que `.git/` (~120 MB) entre no container. **Não deletar.**
 - Não precisa de variáveis de ambiente — o site é 100% estático.
 - Para banco de dados futuro: criar serviço separado no Dokploy e conectar via env var.
+- Depois de publicar HTML/JS, faça purge do cache no Cloudflare ou CDN equivalente para evitar servir versão antiga do modal.

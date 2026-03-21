@@ -8,7 +8,7 @@ var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGip
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    const cadastroPath = document.body.dataset.cadastroPath || 'cadastro.html';
+    const cadastroPath = document.body.dataset.cadastroPath || '/benzecao-registrar.html';
 
     window.applyPhoneMask = function(input) {
         let v = input.value.replace(/\D/g, '');
@@ -280,16 +280,55 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnResendCode = document.getElementById('btnResendCode');
     const btnChangePhone = document.getElementById('btnChangePhone');
     const phoneDisplayEl = document.getElementById('phoneDisplay');
+    const sendCodeStatusEl = document.getElementById('sendCodeStatus');
     const codeStatusEl = document.getElementById('codeStatus');
     const phoneInputReq = document.getElementById('phone');
     const valCodeInput = document.getElementById('valCode');
 
+    var MAX_SEND_ATTEMPTS = 3;
     var sendAttempts = 0;
-    var fallbackMode = false;
     var currentPhone = '';
+    var lastAttemptedPhoneDigits = '';
+
+    function normalizePhone(value) {
+        return (value || '').replace(/\D/g, '');
+    }
+
+    function setSendStatus(msg) {
+        if (sendCodeStatusEl) sendCodeStatusEl.textContent = msg;
+    }
 
     function setCodeStatus(msg) {
         if (codeStatusEl) codeStatusEl.textContent = msg;
+    }
+
+    function resetSendButton() {
+        if (!btnSendCode) return;
+        btnSendCode.textContent = 'Receber Chave de Acesso';
+        btnSendCode.disabled = false;
+    }
+
+    function disableSendButton(label) {
+        if (!btnSendCode) return;
+        btnSendCode.textContent = label;
+        btnSendCode.disabled = true;
+    }
+
+    function resetVerifyButton() {
+        if (!btnVerifyCode) return;
+        btnVerifyCode.textContent = 'Confirmar Vaga e Iniciar';
+        btnVerifyCode.disabled = false;
+    }
+
+    function resetResendButton() {
+        if (!btnResendCode) return;
+        btnResendCode.textContent = 'Reenviar código';
+        btnResendCode.disabled = false;
+    }
+
+    function showStep1() {
+        step2.style.display = 'none';
+        step1.style.display = 'block';
     }
 
     function showStep2() {
@@ -299,58 +338,100 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showResendButton() {
-        if (btnResendCode) btnResendCode.style.display = 'inline-block';
+        if (btnResendCode) {
+            btnResendCode.style.display = 'inline-block';
+            btnResendCode.disabled = false;
+            btnResendCode.textContent = 'Reenviar código';
+        }
     }
 
-    function enviarCodigoWhatsApp() {
-        currentPhone = phoneInputReq.value;
+    function hideResendButton() {
+        if (btnResendCode) {
+            btnResendCode.style.display = 'none';
+            btnResendCode.disabled = false;
+            btnResendCode.textContent = 'Reenviar código';
+        }
+    }
 
-        if (!APPS_SCRIPT_URL) {
-            // Sem URL configurada — fallback silencioso (comportamento original)
-            fallbackMode = true;
-            showStep2();
-            setCodeStatus('');
+    function resetSendAttempts() {
+        sendAttempts = 0;
+        lastAttemptedPhoneDigits = '';
+        resetSendButton();
+        resetResendButton();
+    }
+
+    function handleExhaustedSendAttempts(fromResend) {
+        if (fromResend) {
+            setCodeStatus('Nao foi possivel enviar a chave apos 3 tentativas. Use "Alterar numero" ou tente novamente mais tarde.');
+            hideResendButton();
+        } else {
+            setSendStatus('Nao foi possivel enviar a chave apos 3 tentativas. Confira o numero ou tente novamente mais tarde.');
+            disableSendButton('Limite de tentativas atingido');
+        }
+    }
+
+    function registerSendFailure(message, fromResend) {
+        sendAttempts++;
+
+        if (sendAttempts >= MAX_SEND_ATTEMPTS) {
+            handleExhaustedSendAttempts(fromResend);
             return;
         }
 
-        btnSendCode.textContent = 'Enviando código via WhatsApp...';
-        btnSendCode.disabled = true;
+        if (fromResend) {
+            setCodeStatus(message + ' (Tentativa ' + sendAttempts + '/' + MAX_SEND_ATTEMPTS + ')');
+            resetResendButton();
+            showResendButton();
+        } else {
+            setSendStatus(message + ' (Tentativa ' + sendAttempts + '/' + MAX_SEND_ATTEMPTS + ')');
+            resetSendButton();
+        }
+    }
+
+    function enviarCodigoWhatsApp(fromResend) {
+        currentPhone = phoneInputReq.value.trim();
+        lastAttemptedPhoneDigits = normalizePhone(currentPhone);
+
+        if (!APPS_SCRIPT_URL) {
+            registerSendFailure('A validacao por WhatsApp esta indisponivel no momento.', !!fromResend);
+            return;
+        }
+
+        if (sendAttempts >= MAX_SEND_ATTEMPTS) {
+            handleExhaustedSendAttempts(!!fromResend);
+            return;
+        }
+
+        if (fromResend) {
+            setCodeStatus('Reenviando sua chave...');
+            btnResendCode.textContent = 'Reenviando...';
+            btnResendCode.disabled = true;
+        } else {
+            setSendStatus('Enviando sua chave via WhatsApp...');
+            btnSendCode.textContent = 'Enviando código via WhatsApp...';
+            btnSendCode.disabled = true;
+        }
 
         fetch(APPS_SCRIPT_URL, {
             method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify({ action: 'sendCode', telefone: currentPhone })
         })
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.status === 'sent') {
+                resetSendAttempts();
+                setSendStatus('');
                 showStep2();
-                setCodeStatus('Código enviado para seu WhatsApp!');
+                setCodeStatus('Chave enviada para seu WhatsApp. Digite o codigo para continuar.');
                 showResendButton();
             } else {
-                sendAttempts++;
-                if (sendAttempts >= 3) {
-                    fallbackMode = true;
-                    showStep2();
-                    setCodeStatus('Não foi possível enviar via WhatsApp. Digite qualquer código de 4 dígitos para continuar.');
-                } else {
-                    btnSendCode.textContent = 'Receber Chave de Acesso';
-                    btnSendCode.disabled = false;
-                    setCodeStatus('Falha ao enviar. Tente novamente. (Tentativa ' + sendAttempts + '/3)');
-                }
+                registerSendFailure(data.message || 'Nao foi possivel enviar a chave pelo WhatsApp.', !!fromResend);
             }
         })
         .catch(function(err) {
             console.error('[Benzecao] Erro ao enviar código:', err);
-            sendAttempts++;
-            if (sendAttempts >= 3) {
-                fallbackMode = true;
-                showStep2();
-                setCodeStatus('Não foi possível enviar via WhatsApp. Digite qualquer código de 4 dígitos para continuar.');
-            } else {
-                btnSendCode.textContent = 'Receber Chave de Acesso';
-                btnSendCode.disabled = false;
-                setCodeStatus('Erro de conexão. Tente novamente. (Tentativa ' + sendAttempts + '/3)');
-            }
+            registerSendFailure('Erro de conexao ao enviar a chave.', !!fromResend);
         });
     }
 
@@ -366,22 +447,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnResendCode) {
         btnResendCode.addEventListener('click', function() {
-            setCodeStatus('Reenviando...');
-            btnResendCode.style.display = 'none';
-            enviarCodigoWhatsApp();
+            enviarCodigoWhatsApp(true);
         });
     }
 
     if (btnChangePhone) {
         btnChangePhone.addEventListener('click', function(e) {
             e.preventDefault();
-            step2.style.display = 'none';
-            step1.style.display = 'block';
-            btnSendCode.textContent = 'Receber Chave de Acesso';
-            btnSendCode.disabled = false;
+            resetSendAttempts();
+            showStep1();
             valCodeInput.value = '';
+            setSendStatus('');
             setCodeStatus('');
-            if (btnResendCode) btnResendCode.style.display = 'none';
+            hideResendButton();
+            resetVerifyButton();
         });
     }
 
@@ -395,19 +474,15 @@ document.addEventListener('DOMContentLoaded', () => {
             btnVerifyCode.textContent = 'Verificando...';
             btnVerifyCode.disabled = true;
 
-            // Fallback mode — aceita qualquer código
-            if (fallbackMode || !APPS_SCRIPT_URL) {
-                localStorage.setItem('currentBenzecaoPhone', phoneInputReq.value);
-                btnVerifyCode.textContent = 'Redirecionando...';
-                setTimeout(function() {
-                    window.location.href = cadastroPath;
-                }, 800);
+            if (!APPS_SCRIPT_URL) {
+                setCodeStatus('A validacao por WhatsApp esta indisponivel no momento. Tente novamente mais tarde.');
+                resetVerifyButton();
                 return;
             }
 
-            // Verificação real via Apps Script
             fetch(APPS_SCRIPT_URL, {
                 method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
                 body: JSON.stringify({
                     action: 'verifyCode',
                     telefone: phoneInputReq.value,
@@ -418,27 +493,38 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(function(data) {
                 if (data.valid) {
                     localStorage.setItem('currentBenzecaoPhone', phoneInputReq.value);
+                    setCodeStatus('');
                     btnVerifyCode.textContent = 'Verificado! Redirecionando...';
                     setTimeout(function() {
                         window.location.href = cadastroPath;
                     }, 800);
                 } else {
                     setCodeStatus(data.reason || 'Código incorreto. Tente novamente.');
-                    btnVerifyCode.textContent = 'Confirmar Vaga e Iniciar';
-                    btnVerifyCode.disabled = false;
+                    resetVerifyButton();
                     showResendButton();
                 }
             })
             .catch(function(err) {
                 console.error('[Benzecao] Erro ao verificar código:', err);
-                // Em caso de erro de rede, ativa fallback
-                fallbackMode = true;
-                localStorage.setItem('currentBenzecaoPhone', phoneInputReq.value);
-                btnVerifyCode.textContent = 'Redirecionando...';
-                setTimeout(function() {
-                    window.location.href = cadastroPath;
-                }, 800);
+                setCodeStatus('Nao foi possivel validar sua chave agora. Tente novamente em instantes.');
+                resetVerifyButton();
+                showResendButton();
             });
+        });
+    }
+
+    if (phoneInputReq) {
+        phoneInputReq.addEventListener('input', function() {
+            if (!sendAttempts) return;
+
+            if (normalizePhone(phoneInputReq.value) !== lastAttemptedPhoneDigits) {
+                resetSendAttempts();
+                setSendStatus('');
+                if (step2.style.display !== 'none') {
+                    setCodeStatus('');
+                    hideResendButton();
+                }
+            }
         });
     }
 });

@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" href="images/favicon-gi.png" type="image/png">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3.2">
+    <link rel="stylesheet" href="style.css?v=3.3">
 </head>
-<body data-cadastro-path="cadastro.html">
+<body data-cadastro-path="/benzecao-registrar.html">
     <a href="#cadastro" class="btn-top-fixed">Quero Benzer</a>
 
     <section class="video-section hero">
@@ -188,6 +188,7 @@
                         <input type="tel" id="phone" name="phone" placeholder="(11) 99999-9999" oninput="applyPhoneMask(this)" required>
                     </div>
                     <button type="button" class="btn-submit" id="btnSendCode" style="font-size: 1.1rem; padding: 1.2rem;">Receber Chave de Acesso &rarr;</button>
+                    <p id="sendCodeStatus" style="font-size:0.85rem; color:var(--color-accent); margin-top:0.75rem; min-height:1.2em; text-align:left;"></p>
                 </div>
 
                 <div class="form-step" id="step2" style="display:none;">
@@ -224,6 +225,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=3.2"></script>
+    <script src="script.js?v=3.3"></script>
 </body>
 </html>

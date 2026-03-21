@@ -43,11 +43,12 @@ Sem frameworks ou dependências externas — 100% vanilla.
 ```
 benzecao-rafael/
 ├── index.html          → Landing page (página principal)
-├── cadastro.html       → Página de cadastro/inscrição
+├── benzecao-registrar.html → Página oficial de cadastro/inscrição
+├── cadastro.html       → Redirect legado para a página oficial
+├── registro.html       → Redirect legado para a página oficial
 ├── style.css           → Estilos com design responsivo
 ├── script.js           → Interatividade e scroll-scrubbing
 ├── cadastro.js         → Lógica do cadastro (geoloc, formulário)
-├── favicon.ico         → Favicon do site
 ├── images/             → Galeria (10 fotos) + posters dos vídeos
 ├── video/              → 3 vídeos otimizados (mp4 + webm)
 ├── docs/               → Documentação técnica e estratégia
@@ -69,6 +70,8 @@ python3 -m http.server 8000
 ```
 
 Depois acesse `http://localhost:8000` (ou a porta indicada) no navegador.
+
+Para a página oficial de cadastro, use `http://localhost:8000/benzecao-registrar.html`.
 
 > **Nota:** Abrir o `index.html` diretamente no navegador também funciona, mas os vídeos podem não carregar corretamente em alguns browsers por questões de CORS.
 

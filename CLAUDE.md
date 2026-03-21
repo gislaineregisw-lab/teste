@@ -14,7 +14,9 @@ Site estático da "Benzeção Sagrada do Cantuá" com a Mestra Gislaine Wahbe. L
 ## Estrutura
 ```
 index.html              → Landing page da benzeção
-cadastro.html           → Página de cadastro/inscrição
+benzecao-registrar.html → Página oficial de cadastro/inscrição
+cadastro.html           → Redirect legado para a página oficial
+registro.html           → Redirect legado para a página oficial
 style.css               → Estilos responsivos (breakpoints: 768px, 480px)
 script.js               → Scroll-scrubbing, phone mask, formulário
 cadastro.js             → Lógica do cadastro (geolocalização, companions)
@@ -50,7 +52,7 @@ git add . && git commit -m "mensagem" && git push origin main
 - Video2 PRECISA de keyframes frequentes ao comprimir (`-g 15`)
 - Imagens da galeria: max 800px largura (`sips --resampleWidth 800`)
 - Comprimir vídeos ANTES de comitar (deploy lento com vídeos grandes)
-- Chave localStorage `currentBenzecaoPhone` é usada entre index.html e cadastro.html
+- Chave localStorage `currentBenzecaoPhone` é usada entre index.html e benzecao-registrar.html
 - nginx.conf tem redirect de backward-compatibility: /benzecao/* → /*
 
 ## Tags (versionamento)

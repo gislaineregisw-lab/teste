@@ -98,11 +98,11 @@ O Apps Script cria duas abas na planilha:
 3. Apps Script chama a Evolution API para enviar o código via WhatsApp
 4. Usuário recebe o código, digita no site
 5. Apps Script verifica: código bate + não expirou (5 min) + não foi usado
-6. Se válido → redireciona para cadastro.html
+6. Se válido → redireciona para `benzecao-registrar.html`
 
-### Fallback (se WhatsApp falhar)
+### Política de falha (se WhatsApp falhar)
 
-Após **3 tentativas falhadas** de envio, o sistema libera acesso com qualquer código de 4 dígitos. Isso evita perder leads se a Evolution API estiver fora do ar.
+Após **3 tentativas falhadas** de envio, o sistema **bloqueia o avanço** e pede para o usuário conferir o número ou tentar novamente mais tarde. O cadastro só abre com código realmente válido.
 
 ### Dados necessários da Evolution API
 
@@ -161,7 +161,7 @@ Cada webhook recebe um POST com JSON contendo todos os dados do formulário:
   "isFarAway": false,
   "recorrencia": 0,
   "userAgent": "Mozilla/5.0...",
-  "paginaOrigem": "https://mestragi.com/cadastro.html"
+  "paginaOrigem": "https://mestragi.com/benzecao-registrar.html"
 }
 ```
 
@@ -194,4 +194,4 @@ Cada webhook recebe um POST com JSON contendo todos os dados do formulário:
 | Dados não chegam na planilha | Aba com formato antigo | Deletar aba "Inscricoes" e deixar o script recriar |
 | "Permission denied" no Apps Script | Script não autorizado | Rodar `doGet` e aceitar permissões |
 | URL do Apps Script mudou | Nova implantação criada | Atualizar URL em `script.js` E `cadastro.js` |
-| Fallback ativou (aceita qualquer código) | Evolution API fora do ar | Verificar status da instância na Evolution API |
+| Envio bloqueou após 3 falhas | Evolution API fora do ar ou URL inválida | Verificar status da instância, URL e logs do Apps Script |

@@ -19,6 +19,7 @@
 | v1.5 | `dc9180d` | 2026-03-18 | Documentação técnica completa | Facilitar trabalho futuro |
 | v2.1 | `c419b12` | 2026-03-20 | Arquitetura multi-seção v2.1, painel adm, scroll-scrubbing melhorado | Evolução do site |
 | v3.0 | — | 2026-03-20 | Simplificar estrutura: benzecao/ → raiz, remover acesso-adm/, pagina-principal/, docs/agente-ia/ | Estrutura flat mais simples e direta |
+| v3.3 | — | 2026-03-21 | URL canônica `benzecao-registrar.html`, redirects legados, OTP bloqueado sem fallback permissivo | Corrigir 404 em produção e impedir avanço com código inválido |
 
 ---
 

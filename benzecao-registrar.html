@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscrição Oficial - Benzeção do Cantuá</title>
+    <link rel="icon" href="images/favicon-gi.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.3">
+    <style>
+        body {
+            background-color: var(--color-bg-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+        .cadastro-container {
+            background: #fff;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            max-width: 700px;
+            width: 100%;
+        }
+        .cadastro-container h2 {
+            font-family: var(--font-serif);
+            color: var(--color-primary);
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cadastro-container multi-step-form">
+        <h2>Aplicação para Vaga</h2>
+
+        <form id="cadastroAvancadoForm" class="capture-form">
+            <div id="parte1">
+                <div class="form-section" id="cadStep1" style="background: #fafafa; padding: 1.2rem; border-radius: 8px; border: 1px solid #eee;">
+                <div id="expressWelcomeBanner" style="display:none; background: #e8f5e9; border: 1px solid var(--color-primary); padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem;">
+                    <h4 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size:1.3rem;">Que alegria ter você de volta no Cantuá!</h4>
+                    <p style="color: #444; font-size:0.95rem;">Nosso sistema identificou o seu número. Ocultamos o "Questionário de Acolhimento" completo para você agilizar o pedido de benzeção de hoje. Essa é a sua <strong id="visitCounterDisplay" style="color:var(--color-primary);"></strong>ª inscrição.</p>
+                </div>
+
+                <h3 style="margin-bottom: 1rem; color: var(--color-primary); font-family:var(--font-serif); font-size: 1.4rem;">Identidade</h3>
+                <div class="form-group">
+                    <label for="fullName">Seu Nome Completo</label>
+                    <input type="text" id="fullName" name="fullName" placeholder="Digite seu nome completo" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Seu Melhor E-mail</label>
+                    <input type="email" id="email" name="email" placeholder="Recomendado para não perder os avisos" required>
+                </div>
+
+                <div id="onlineOptionBlock" style="display:none; margin-top:1.5rem; margin-bottom: 2rem; background: #fdfaf6; border-left: 4px solid var(--color-accent); padding: 1.5rem; border-radius: 4px;">
+                    <p style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--color-primary); font-weight: bold; margin-bottom: 0.5rem;">✨ Vagas Especiais (Brasil)</p>
+                    <h3 style="font-size:1.1rem; color: #444; margin-bottom: 1rem; line-height: 1.4;">Como o Instituto recebe solicitações de todo o país, a Mestra Gi liberou posições limitadas para consagração à distância. Como você prefere receber a sua?</h3>
+                    <div class="form-group options-grid" style="margin-bottom:0;">
+                        <label class="radio-card"><input type="radio" name="format" value="Presencial"> Irei Presencialmente à Goiânia</label>
+                        <label class="radio-card"><input type="radio" name="format" value="Online"> Quero a Benzeção Online</label>
+                    </div>
+                </div>
+
+                <h3 style="margin-top:2rem; margin-bottom: 1rem; color: var(--color-primary); font-family:var(--font-serif); font-size: 1.4rem;">Para quem é a benzeção?</h3>
+                <div class="form-group options-grid">
+                    <label class="radio-card"><input type="radio" name="category" value="Individual" required onclick="toggleAvatars()"> 🙋🏻 Apenas para Mim</label>
+                    <label class="radio-card"><input type="radio" name="category" value="Gestante" onclick="toggleAvatars()"> 🤰 Sou Gestante</label>
+                    <label class="radio-card"><input type="radio" name="category" value="Bebê/Criança" onclick="toggleAvatars()"> 🤱 Eu e meu Bebê/Criança</label>
+                    <label class="radio-card"><input type="radio" name="category" value="Família" onclick="toggleAvatars()"> 👨‍👩‍👧‍👦 Para nossa Família</label>
+                    <label class="radio-card"><input type="radio" name="category" value="Grupo de Amigos" onclick="toggleAvatars()"> 🤝 Grupo de Amigos</label>
+                </div>
+
+                <div id="babyNameBlock" style="display:none; margin-top:0.5rem; margin-bottom: 1.5rem; background: #f0f7f4; padding: 1rem; border-radius: 8px; border-left: 3px solid var(--color-primary);">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="babyName" style="color: var(--color-primary);">Quais os nomes dos bebês ou crianças?</label>
+                        <input type="text" id="babyName" name="babyName" placeholder="Ex: Maria Alice, Enzo, Sophia...">
+                        <small style="color:#666; font-size:0.85rem; display:block; margin-top:0.4rem; font-weight: 500;">✨ Você (pai/mãe) já está automaticamente incluso(a) na benzeção junto à criança.</small>
+                        <small style="color:#666; font-size:0.8rem; display:block; margin-top:0.1rem;">*Se for mais de uma criança, basta separar por vírgula.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="cadStep2" style="display:none; margin-top: 1rem; margin-bottom: 1rem; background: #fafafa; padding: 1.2rem; border-radius: 8px; border: 1px solid #eee;">
+                <h3 style="margin-bottom: 0.5rem; color: var(--color-primary); font-family:var(--font-serif); font-size: 1.4rem;">Dados dos Acompanhantes</h3>
+                <p>Você selecionou uma opção em grupo. Cadastre o nome e WhatsApp de todas as pessoas que irão com você (essencial para enviarmos o mapa do local e lembretes a todos).</p>
+
+                <div id="cadCompanionsList">
+                    <div class="companion-entry">
+                        <input type="text" placeholder="Nome Completo do Convidado" class="comp-name">
+                        <input type="tel" placeholder="(11) 99999-9999" class="comp-phone" oninput="applyPhoneMask(this)">
+                    </div>
+                </div>
+                <button type="button" class="btn-text" id="btnCadAddCompanion" style="margin-bottom:1.5rem;">+ Adicionar outra pessoa</button>
+            </div>
+
+            <button type="button" class="btn-submit" id="btnAvançarMeio" style="margin-top: 1rem; margin-bottom: 2rem; font-size: 1.1rem; padding: 1rem;">Quero Prosseguir com minha Aplicação ➔</button>
+        </div>
+
+        <div id="parte2" style="display:none; animation: fadeIn 0.6s ease;">
+            <div class="form-section" id="cadStep3" style="margin-bottom: 2rem; background: #fafafa; padding: 1.2rem; border-radius: 8px; border: 1px solid #eee;">
+                <h3 style="margin-bottom: 1rem; color: var(--color-primary); font-family:var(--font-serif); font-size: 1.4rem;">Perfil e Intenção</h3>
+
+                <div style="background-color: rgba(207, 166, 91, 0.1); border-left: 4px solid var(--color-accent); padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
+                    <p style="font-size: 0.95rem; color: #444; font-weight: 500; font-family: var(--font-serif); line-height: 1.4; margin-bottom: 0;">
+                        "A Mestra Gi medita em oração sobre cada relato submetido de forma totalmente individual. Antes de avançarmos, reserve 2 minutos de silêncio para responder às questões vitais abaixo com toda a sinceridade do seu coração."
+                    </p>
+                </div>
+
+                <div id="recurrentHiddenSection">
+                    <div class="form-group" style="margin-top:1rem;">
+                        <label for="difficulty">Qual desafio está tirando a sua paz hoje e o que precisaria acontecer na sua vida para você considerar este encontro com a Mestra Gi um verdadeiro divisor de águas?</label>
+                        <textarea id="difficulty" name="difficulty" rows="4" placeholder="Sinta-se à vontade para desabafar seus maiores anseios aqui..." required></textarea>
+                    </div>
+                </div>
+
+                <div class="form-checkbox" style="margin:2rem 0; background: #fff; padding: 1.2rem; border-radius: 8px; border: 1px solid #ddd; display: flex; align-items: flex-start; gap: 0.8rem;">
+                    <input type="checkbox" id="marketingOptIn" name="optin" required checked style="margin-top: 0.2rem;">
+                    <label for="marketingOptIn" style="font-weight: 500; font-size: 0.85rem; color:#666; text-align: left; line-height: 1.5; margin: 0;">
+                        Concordo em receber os avisos importantes desta consagração no meu WhatsApp, e autorizo gentilmente o Instituto a gerar imagens dos eventos presenciais para fins de inspiração nas redes sociais.
+                    </label>
+                </div>
+
+                <style>
+                    .form-checkbox input[type="checkbox"] { flex-shrink: 0; margin-top: 5px; }
+                </style>
+
+                <p style="color: #d32f2f; font-size: 0.85rem; font-weight: 600; text-align: center; margin-bottom: 1rem; font-style: italic;">
+                    ⚠️ As vagas deste ciclo costumam se esgotar rapidamente pelas restrições de agenda da Mestra Gi. Se você não completar seu cadastro agora, o sistema repassará o seu lugar automaticamente.
+                </p>
+
+                <button type="submit" class="btn-submit" id="btnFinalSubmit">GARANTIR MINHA VAGA AGORA (Vagas Limitadas)</button>
+            </div>
+        </div>
+        </form>
+
+        <div style="text-align: center; margin-top: 2.5rem; padding-bottom: 2rem; color: #666;">
+            <p style="margin-bottom: 0.5rem; font-size: 0.8rem; opacity: 0.9;">Esta Benzeção Solidária é uma ação da Organização "Universo Consciência Cristal Arco-Íris" (UCCAI)</p>
+            <p style="margin-bottom: 0.5rem; font-size: 0.8rem; opacity: 0.9;">CNPJ: 27.545.818/0001-46 | Instituição Sem Fins Lucrativos</p>
+            <p style="margin-top: 0.8rem; font-size: 0.75rem; opacity: 0.8;">
+                <a href="#" style="color: inherit; text-decoration: underline;">Política de Privacidade / LGPD</a> | <a href="#" style="color: inherit; text-decoration: underline;">Termos de Uso</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="cadastro.js?v=3.3"></script>
+</body>
+</html>
