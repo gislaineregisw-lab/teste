@@ -9,12 +9,13 @@ O que cada arquivo faz e onde estão as partes críticas.
 | Arquivo | Função | Linhas críticas |
 |---------|--------|----------------|
 | `index.html` | Landing page | L19: hero video, L52: video2 scroll, L81: video3 atmosfera, L97-108: galeria, L114-156: formulário/modal |
+| `app-config.js` | Configuração pública gerada em runtime | URL do Apps Script carregada antes dos scripts principais |
 | `style.css` | Estilos responsivos (567 linhas) | L93-103: `.video-section`, L105-116: `.hero-video`/`.bg-video`, L118-137: scroll container (350vh + sticky), L139-155: overlays |
-| `script.js` | Interatividade | L7-13: phone mask, L23-84: scroll-scrubbing video2, L85+: form logic (send code, verify, localStorage) |
+| `script.js` | Interatividade | Modal OTP, envio/verificação do código, gravação da sessão protegida |
 | `benzecao-registrar.html` | Página oficial de cadastro multi-step | Form com categorias (individual/grávida/bebê/família/amigos) |
 | `cadastro.html` | Redirect legado | Encaminha para `benzecao-registrar.html` |
 | `registro.html` | Redirect legado | Encaminha para `benzecao-registrar.html` |
-| `cadastro.js` | Lógica avançada do cadastro | Geolocalização (ipapi.co → distância de Goiânia), companions dinâmicos, recurrence detection via localStorage |
+| `cadastro.js` | Lógica avançada do cadastro | Geolocalização, recorrência, validação do token de acesso e envio final ao Apps Script |
 
 ---
 
@@ -22,8 +23,9 @@ O que cada arquivo faz e onde estão as partes críticas.
 
 | Arquivo | Função |
 |---------|--------|
-| `Dockerfile` | Build com nginx:alpine. Copia os arquivos do site da raiz |
-| `nginx.conf` | Gzip para HTML/CSS/JS. Cache 30 dias para mídia, 7 dias para CSS/JS. Fallback para `/index.html` |
+| `Dockerfile` | Build com nginx:alpine + geração de `app-config.js` em runtime |
+| `nginx.conf` | Gzip, cache de mídia/código e `no-store` para `app-config.js` |
+| `docker-entrypoint.d/40-generate-app-config.sh` | Gera `app-config.js` a partir de `BENZECAO_APPS_SCRIPT_URL` |
 | `.dockerignore` | Exclui `.git/`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modules` |
 
 ---
@@ -71,19 +73,22 @@ O que cada arquivo faz e onde estão as partes críticas.
 
 ```
 index.html ──→ style.css (estilos)
+           ──→ app-config.js (config pública de runtime)
            ──→ script.js (scroll-scrubbing, form)
            ──→ video/video1.webm|mp4, video2.mp4, video3.webm|mp4
            ──→ images/ (galeria + posters + avif/webp/jpg)
            ──→ benzecao-registrar.html (redirect após formulário)
 
 benzecao-registrar.html ──→ style.css (mesmos estilos)
+                        ──→ app-config.js (mesma URL pública do Apps Script)
                         ──→ cadastro.js (form logic, geoloc)
-                        ──→ localStorage: lê 'currentBenzecaoPhone' (salvo no index.html)
+                        ──→ sessionStorage: lê token, telefone e expiração da sessão validada
 
 cadastro.html / registro.html ──→ redirecionam para benzecao-registrar.html
 
 Dockerfile ──→ nginx.conf (config do servidor)
-           ──→ Copia: *.html, *.css, *.js, favicon, images/, video/
+           ──→ entrypoint gera app-config.js com env do Dokploy
+           ──→ Copia: *.html, *.css, *.js, images/, video/
 ```
 
-> **IMPORTANTE:** `currentBenzecaoPhone` no localStorage é a ponte entre `index.html` e `benzecao-registrar.html`. Se mudar essa chave, atualize os dois arquivos.
+> **IMPORTANTE:** a URL do Apps Script agora sai de `app-config.js`, e a ponte de acesso entre as páginas fica em `sessionStorage` (`benzecaoAccessToken`, `benzecaoAccessPhone`, `benzecaoAccessExpiresAt`).

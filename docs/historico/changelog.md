@@ -21,6 +21,7 @@
 | v3.0 | — | 2026-03-20 | Simplificar estrutura: benzecao/ → raiz, remover acesso-adm/, pagina-principal/, docs/agente-ia/ | Estrutura flat mais simples e direta |
 | v3.3 | — | 2026-03-21 | URL canônica `benzecao-registrar.html`, redirects legados, OTP bloqueado sem fallback permissivo | Corrigir 404 em produção e impedir avanço com código inválido |
 | — | — | 2026-03-21 | Compatibilidade extra para deploy em `/benzecao/` com assets, cadastro e OTP funcionando tambem em subpasta | Blindar a producao enquanto o Dokploy/Cloudflare ainda podem servir a app no path antigo |
+| — | — | 2026-03-21 | `app-config.js` em runtime, env no Dokploy e Script Properties no Apps Script | Centralizar configuracao e tirar chaves do codigo do frontend |
 
 ---
 

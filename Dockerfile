@@ -5,6 +5,7 @@ RUN rm /etc/nginx/conf.d/default.conf
 
 # Copia nossa config customizada
 COPY nginx.conf /etc/nginx/conf.d/
+COPY docker-entrypoint.d/40-generate-app-config.sh /docker-entrypoint.d/40-generate-app-config.sh
 
 # Copia os arquivos do site na raiz do nginx
 COPY index.html benzecao-registrar.html cadastro.html registro.html style.css script.js cadastro.js /usr/share/nginx/html/
@@ -14,10 +15,12 @@ COPY video/ /usr/share/nginx/html/video/
 # Espelha a aplicacao em /benzecao/ para sobreviver a deploys antigos
 # que ainda estejam publicados em subpasta no proxy externo.
 RUN mkdir -p /usr/share/nginx/html/benzecao \
+    && chmod +x /docker-entrypoint.d/40-generate-app-config.sh \
     && ln -s ../index.html /usr/share/nginx/html/benzecao/index.html \
     && ln -s ../benzecao-registrar.html /usr/share/nginx/html/benzecao/benzecao-registrar.html \
     && ln -s ../cadastro.html /usr/share/nginx/html/benzecao/cadastro.html \
     && ln -s ../registro.html /usr/share/nginx/html/benzecao/registro.html \
+    && ln -s ../app-config.js /usr/share/nginx/html/benzecao/app-config.js \
     && ln -s ../style.css /usr/share/nginx/html/benzecao/style.css \
     && ln -s ../script.js /usr/share/nginx/html/benzecao/script.js \
     && ln -s ../cadastro.js /usr/share/nginx/html/benzecao/cadastro.js \

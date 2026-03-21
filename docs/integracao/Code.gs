@@ -17,19 +17,105 @@
  *   checkRecurrence — Busca telefone na aba Usuarios e retorna visitas/nome/email
  */
 
-// ===== CONFIGURAR ANTES DO DEPLOY =====
-var SPREADSHEET_ID = '1uIbIscg3MFFLxLUlHyx2O6Rw2cBwZeQkuZlgvOS7UFg';
-var EVOLUTION_API_URL = 'https://central-msg-evolution-api.0ati2z.easypanel.host';
-var EVOLUTION_API_KEY = 'D7A3E1CC04F1-4BC0-8F8A-88F7769A5B32';
-var EVOLUTION_INSTANCE = 'rafael whatsapp';
-var CODE_EXPIRY_MINUTES = 5;
-var ACCESS_EXPIRY_MINUTES = 30;
-// =======================================
+// ===== CONFIGURACAO BASE =====
+// MODO MAIS SIMPLES:
+// - Se voce colar este arquivo no Google Apps Script e publicar, ele JA usa os valores abaixo.
+// - Voce NAO precisa preencher Script Properties para o fluxo basico funcionar.
+//
+// QUANDO usar Script Properties:
+// - Se quiser trocar planilha, Evolution API, instancia ou tempos sem editar o arquivo.
+// - Se quiser adicionar WEBHOOK_URL_1, WEBHOOK_URL_2 e WEBHOOK_URL_3.
+//
+// PRIORIDADE:
+// - Script Properties, quando existirem, sobrescrevem os valores abaixo.
+var DEFAULT_CONFIG = {
+  SPREADSHEET_ID: '1uIbIscg3MFFLxLUlHyx2O6Rw2cBwZeQkuZlgvOS7UFg',
+  EVOLUTION_API_URL: 'https://central-msg-evolution-api.0ati2z.easypanel.host',
+  EVOLUTION_API_KEY: 'D7A3E1CC04F1-4BC0-8F8A-88F7769A5B32',
+  EVOLUTION_INSTANCE: 'rafael whatsapp',
+  CODE_EXPIRY_MINUTES: 5,
+  ACCESS_EXPIRY_MINUTES: 30
+};
+
+// Script Properties opcionais:
+// - SPREADSHEET_ID
+// - EVOLUTION_API_URL
+// - EVOLUTION_API_KEY
+// - EVOLUTION_INSTANCE
+// - CODE_EXPIRY_MINUTES
+// - ACCESS_EXPIRY_MINUTES
+// - WEBHOOK_URL_1
+// - WEBHOOK_URL_2
+// - WEBHOOK_URL_3
+// ============================
+
+var CONFIG_CACHE = null;
 
 // ---------- HELPERS ----------
 
+function getRequiredScriptProperty(props, name, fallback) {
+  var value = String(props.getProperty(name) || '').trim();
+  var fallbackValue = String(fallback || '').trim();
+
+  if (value) {
+    return value;
+  }
+
+  if (fallbackValue) {
+    return fallbackValue;
+  }
+
+  if (!value) {
+    throw new Error('Script property obrigatoria ausente: ' + name);
+  }
+}
+
+function getOptionalScriptProperty(props, name, fallback) {
+  var value = String(props.getProperty(name) || '').trim();
+  return value || fallback;
+}
+
+function getOptionalScriptInt(props, name, fallback) {
+  var parsed = parseInt(String(props.getProperty(name) || '').trim(), 10);
+  return isNaN(parsed) ? fallback : parsed;
+}
+
+function stripTrailingSlash(url) {
+  return String(url || '').replace(/\/+$/, '');
+}
+
+function getConfiguredWebhookUrls(props) {
+  var urls = [];
+
+  for (var i = 1; i <= 3; i++) {
+    var url = String(props.getProperty('WEBHOOK_URL_' + i) || '').trim();
+    if (url) {
+      urls.push(url);
+    }
+  }
+
+  return urls;
+}
+
+function getConfig() {
+  if (CONFIG_CACHE) return CONFIG_CACHE;
+
+  var props = PropertiesService.getScriptProperties();
+  CONFIG_CACHE = {
+    spreadsheetId: getRequiredScriptProperty(props, 'SPREADSHEET_ID', DEFAULT_CONFIG.SPREADSHEET_ID),
+    evolutionApiUrl: stripTrailingSlash(getRequiredScriptProperty(props, 'EVOLUTION_API_URL', DEFAULT_CONFIG.EVOLUTION_API_URL)),
+    evolutionApiKey: getRequiredScriptProperty(props, 'EVOLUTION_API_KEY', DEFAULT_CONFIG.EVOLUTION_API_KEY),
+    evolutionInstance: getRequiredScriptProperty(props, 'EVOLUTION_INSTANCE', DEFAULT_CONFIG.EVOLUTION_INSTANCE),
+    codeExpiryMinutes: getOptionalScriptInt(props, 'CODE_EXPIRY_MINUTES', DEFAULT_CONFIG.CODE_EXPIRY_MINUTES),
+    accessExpiryMinutes: getOptionalScriptInt(props, 'ACCESS_EXPIRY_MINUTES', DEFAULT_CONFIG.ACCESS_EXPIRY_MINUTES),
+    webhookUrls: getConfiguredWebhookUrls(props)
+  };
+
+  return CONFIG_CACHE;
+}
+
 function getOrCreateSheet(name, headers) {
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var ss = SpreadsheetApp.openById(getConfig().spreadsheetId);
   var sheet = ss.getSheetByName(name);
   if (!sheet) {
     sheet = ss.insertSheet(name);
@@ -49,6 +135,35 @@ function jsonResponse(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function forwardPayloadToConfiguredWebhooks(payload) {
+  var config = getConfig();
+  if (!config.webhookUrls.length) return;
+
+  var webhookPayload = {};
+  for (var key in payload) {
+    if (payload.hasOwnProperty(key) && key !== 'accessToken') {
+      webhookPayload[key] = payload[key];
+    }
+  }
+
+  for (var i = 0; i < config.webhookUrls.length; i++) {
+    try {
+      var response = UrlFetchApp.fetch(config.webhookUrls[i], {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify(webhookPayload),
+        muteHttpExceptions: true
+      });
+
+      if (response.getResponseCode() >= 400) {
+        Logger.log('Webhook erro: ' + config.webhookUrls[i] + ' | HTTP ' + response.getResponseCode() + ' | ' + response.getContentText());
+      }
+    } catch (err) {
+      Logger.log('Webhook exception: ' + config.webhookUrls[i] + ' | ' + err);
+    }
+  }
 }
 
 function getAccessSheet() {
@@ -103,6 +218,7 @@ function consumeAccessIfActive(phone, accessToken) {
 // ---------- ACTIONS ----------
 
 function handleSendCode(data) {
+  var config = getConfig();
   var phone = cleanPhone(data.telefone || '');
   var code = String(Math.floor(1000 + Math.random() * 9000));
   var now = new Date().toISOString();
@@ -114,14 +230,14 @@ function handleSendCode(data) {
   sheet.appendRow([now, phone, code, 'pendente']);
 
   // Enviar via Evolution API
-  var url = EVOLUTION_API_URL + '/message/sendText/' + encodeURIComponent(EVOLUTION_INSTANCE);
+  var url = config.evolutionApiUrl + '/message/sendText/' + encodeURIComponent(config.evolutionInstance);
   var message = '\u{1F64F} Benzecao Sagrada do Cantua\n\nSeu codigo de acesso: *' + code + '*\n\nDigite este codigo no site para garantir sua vaga.';
 
   try {
     var response = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
-      headers: { 'apikey': EVOLUTION_API_KEY },
+      headers: { 'apikey': config.evolutionApiKey },
       payload: JSON.stringify({
         number: phone,
         text: message
@@ -143,6 +259,7 @@ function handleSendCode(data) {
 }
 
 function handleVerifyCode(data) {
+  var config = getConfig();
   var phone = cleanPhone(data.telefone || '');
   var userCode = String(data.code || '').trim();
 
@@ -177,7 +294,7 @@ function handleVerifyCode(data) {
   var now = new Date();
   var diffMinutes = (now - codeTimestamp) / (1000 * 60);
 
-  if (diffMinutes > CODE_EXPIRY_MINUTES) {
+  if (diffMinutes > config.codeExpiryMinutes) {
     return jsonResponse({ status: 'ok', valid: false, reason: 'Codigo expirado' });
   }
 
@@ -187,7 +304,7 @@ function handleVerifyCode(data) {
     revokeActiveAccessesForPhone(phone);
 
     var accessToken = generateAccessToken();
-    var accessExpiresAt = new Date(Date.now() + ACCESS_EXPIRY_MINUTES * 60 * 1000).toISOString();
+    var accessExpiresAt = new Date(Date.now() + config.accessExpiryMinutes * 60 * 1000).toISOString();
     var accessSheet = getAccessSheet();
     accessSheet.appendRow([new Date().toISOString(), phone, accessToken, accessExpiresAt, 'ativo']);
     SpreadsheetApp.flush();
@@ -297,6 +414,7 @@ function handleSaveInscricao(data) {
   }
 
   consumeAccessIfActive(phone, String(data.accessToken || '').trim());
+  forwardPayloadToConfiguredWebhooks(data);
 
   return jsonResponse({ status: 'ok' });
 }

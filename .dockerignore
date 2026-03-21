@@ -1,6 +1,9 @@
 .git
 .DS_Store
 .playwright-cli/
+app-config.js
+.env
+.env.*
 docs/
 CLAUDE.md
 README.md

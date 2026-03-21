@@ -1,2 +1,6 @@
 .DS_Store
 .playwright-cli/
+.env
+.env.*
+!.env.example
+app-config.js

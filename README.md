@@ -47,8 +47,10 @@ benzecao-rafael/
 ├── cadastro.html       → Redirect legado para a página oficial
 ├── registro.html       → Redirect legado para a página oficial
 ├── style.css           → Estilos com design responsivo
+├── app-config.js       → Configuração pública gerada em runtime (não versionada)
 ├── script.js           → Interatividade e scroll-scrubbing
 ├── cadastro.js         → Lógica do cadastro (geoloc, formulário)
+├── scripts/render-app-config.sh → Gera app-config.js a partir do .env
 ├── images/             → Galeria (10 fotos) + posters dos vídeos
 ├── video/              → 3 vídeos otimizados (mp4 + webm)
 ├── docs/               → Documentação técnica e estratégia
@@ -59,7 +61,14 @@ benzecao-rafael/
 
 ## Como Rodar
 
-O projeto é 100% estático. Basta servir os arquivos com qualquer servidor HTTP:
+Antes de subir localmente, gere a configuração pública do frontend:
+
+```bash
+cp .env.example .env
+./scripts/render-app-config.sh
+```
+
+Depois sirva os arquivos com qualquer servidor HTTP:
 
 ```bash
 # Opção 1: Node.js
@@ -73,7 +82,7 @@ Depois acesse `http://localhost:8000` (ou a porta indicada) no navegador.
 
 Para a página oficial de cadastro, use `http://localhost:8000/benzecao-registrar.html`.
 
-> **Nota:** Abrir o `index.html` diretamente no navegador também funciona, mas os vídeos podem não carregar corretamente em alguns browsers por questões de CORS.
+> **Nota:** `app-config.js` é gerado a partir do `.env`. Se o Apps Script mudar, atualize `BENZECAO_APPS_SCRIPT_URL` no `.env` e rode `./scripts/render-app-config.sh` de novo.
 
 ## Responsividade
 

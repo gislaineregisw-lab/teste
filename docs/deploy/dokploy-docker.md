@@ -1,22 +1,24 @@
 # Deploy — Dokploy + Docker
 
----
-
 ## Arquivos de Deploy
 
 ### Dockerfile
+
 ```dockerfile
 FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/
+COPY docker-entrypoint.d/40-generate-app-config.sh /docker-entrypoint.d/40-generate-app-config.sh
 COPY index.html benzecao-registrar.html cadastro.html registro.html style.css script.js cadastro.js /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
 RUN mkdir -p /usr/share/nginx/html/benzecao \
+    && chmod +x /docker-entrypoint.d/40-generate-app-config.sh \
     && ln -s ../index.html /usr/share/nginx/html/benzecao/index.html \
     && ln -s ../benzecao-registrar.html /usr/share/nginx/html/benzecao/benzecao-registrar.html \
     && ln -s ../cadastro.html /usr/share/nginx/html/benzecao/cadastro.html \
     && ln -s ../registro.html /usr/share/nginx/html/benzecao/registro.html \
+    && ln -s ../app-config.js /usr/share/nginx/html/benzecao/app-config.js \
     && ln -s ../style.css /usr/share/nginx/html/benzecao/style.css \
     && ln -s ../script.js /usr/share/nginx/html/benzecao/script.js \
     && ln -s ../cadastro.js /usr/share/nginx/html/benzecao/cadastro.js \
@@ -27,72 +29,84 @@ CMD ["nginx", "-g", "daemon off;"]
 ```
 
 ### nginx.conf
-- **Gzip:** HTML, CSS, JS, SVG (comprime ~70%)
-- **Cache mídia:** 30 dias (`immutable`) para mp4, jpg, png, gif, webp, svg
-- **Cache código:** 7 dias para CSS, JS
-- **Compatibilidade:** a app roda na raiz `/`, mas tambem fica espelhada em `/benzecao/` para sobreviver a proxies antigos. `/cadastro.html` e `/registro.html` continuam redirecionando para `/benzecao-registrar.html`
-- **Fallback:** `try_files $uri $uri/ /index.html`
+
+- gzip para HTML, CSS, JS e SVG
+- cache de 30 dias para midia
+- cache de 7 dias para CSS e JS
+- `app-config.js` com `Cache-Control: no-store`
+- compatibilidade com `/benzecao/`
+- fallback para `/index.html`
 
 ### .dockerignore
-Exclui: `.git`, `.DS_Store`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modules`
+
+Exclui `.git`, `.DS_Store`, `.env*`, `app-config.js`, `docs/`, `*.md`, `node_modules` e lixo local.
 
 ---
 
-## Configuração no Dokploy
+## Configuracao no Dokploy
 
 | Campo | Valor |
 |-------|-------|
 | **Build Type** | Dockerfile |
 | **Dockerfile Path** | `./Dockerfile` |
 | **Branch** | `main` |
-| **Host** | mestragi.com (ou Generate Domain) |
+| **Host** | `mestragi.com` |
 | **Path** | `/` |
 | **Container Port** | `80` |
-| **HTTPS** | Ativado (Let's Encrypt automático) |
-| **Environment** | Nenhuma variável (site 100% estático) |
-| **Auto Deploy** | Recomendado ativar |
-| **Resources** | 256 MB RAM, 0.5 CPU (mínimo suficiente) |
-| **Health Check** | Path `/` — HTTP 200 |
+| **HTTPS** | Ativado |
+| **Environment** | `BENZECAO_APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec` |
+| **Auto Deploy** | Recomendado |
+| **Health Check** | `/` |
+
+### Environment Settings
+
+```env
+BENZECAO_APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec
+```
+
+O container gera `app-config.js` em runtime com essa URL. Se o Apps Script mudar, basta atualizar essa env e redeployar.
 
 ---
 
 ## Fluxo de Deploy
 
-```
-1. Alterar código localmente
-2. git add <arquivos>
-3. git commit -m "mensagem"
-4. git push origin main
-5. Dokploy: clicar "Deploy" (ou automático se Auto Deploy ativo)
-```
-
-## Rotas Oficiais e Legadas
-
-- URL principal do site: `https://mestragi.com/`
-- URL canônica do cadastro: `https://mestragi.com/benzecao-registrar.html`
-- URL legada: `https://mestragi.com/cadastro.html` → redireciona para a canônica
-- URL legada: `https://mestragi.com/registro.html` → redireciona para a canônica
-- URL legada de deploy: `https://mestragi.com/benzecao` → deve idealmente redirecionar para `/`, mas o build agora tambem funciona em `https://mestragi.com/benzecao/` se o proxy antigo ainda estiver ativo
-
-## Criar Nova Tag
 ```bash
-git tag v1.X main
-git push origin refs/tags/v1.X
+git add <arquivos>
+git commit -m "mensagem"
+git push origin main
 ```
+
+Depois:
+
+1. Dokploy: clicar **Deploy** ou aguardar auto deploy
+2. se mudou HTML/JS: purgar cache/CDN
+3. validar `https://mestragi.com/` e `https://mestragi.com/benzecao/`
+
+---
+
+## Rotas
+
+- principal: `https://mestragi.com/`
+- cadastro canonico: `https://mestragi.com/benzecao-registrar.html`
+- legado: `/cadastro.html` -> `/benzecao-registrar.html`
+- legado: `/registro.html` -> `/benzecao-registrar.html`
+- compatibilidade: `/benzecao/` continua funcional
+
+---
 
 ## Se o Deploy Falhar
-1. Verificar se o `Dockerfile` está no repositório (`git status`)
-2. Verificar se o `.dockerignore` não está excluindo arquivos necessários
-3. Verificar logs no painel do Dokploy
-4. Erro "no such file or directory" = arquivo não foi pushado pro GitHub
+
+1. confirmar que o `Dockerfile` e `docker-entrypoint.d/40-generate-app-config.sh` foram para o GitHub
+2. confirmar que `BENZECAO_APPS_SCRIPT_URL` esta preenchido no Dokploy
+3. verificar logs do container
+4. verificar se `app-config.js` responde `200`
+5. verificar se a CDN nao esta servindo HTML antigo
 
 ---
 
 ## Notas Importantes
 
-- O deploy clona o repo do GitHub. Alterações locais que não foram pushadas **não existem** no Dokploy.
-- Vídeos grandes tornam o clone lento. Sempre comprimir antes de comitar (ver [videos.md](../arquitetura/videos.md)).
-- O `.dockerignore` evita que `.git/` (~120 MB) entre no container. **Não deletar.**
-- Não precisa de variáveis de ambiente — o site é 100% estático.
-- Para banco de dados futuro: criar serviço separado no Dokploy e conectar via env var.
-- Depois de publicar HTML/JS, faça purge do cache no Cloudflare ou CDN equivalente para evitar servir versão antiga do modal.
+- O Dokploy clona o GitHub. Arquivo local sem `git push` nao existe no deploy.
+- O frontend nao deve mais ter URL hardcoded do Apps Script.
+- `app-config.js` e gerado em runtime e nao deve ser versionado.
+- Segredos da planilha, Evolution e webhooks ficam no Google Apps Script via Script Properties.

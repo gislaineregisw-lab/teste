@@ -1,7 +1,8 @@
-// ===== CONFIGURACAO DE INTEGRACAO =====
-var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec';
-// IMPORTANTE: Se mudar esta URL, atualize tambem GOOGLE_SHEETS_URL em cadastro.js
-// ======================================
+// ===== CONFIGURACAO DE RUNTIME =====
+var BENZECAO_RUNTIME_CONFIG = window.BENZECAO_CONFIG || {};
+var APPS_SCRIPT_URL = String(BENZECAO_RUNTIME_CONFIG.appsScriptUrl || '').trim();
+// app-config.js deve ser gerado por env local ou pelo Dokploy em runtime.
+// ====================================
 var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
 var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
 var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
@@ -336,7 +337,6 @@ document.addEventListener('DOMContentLoaded', () => {
             sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
             sessionStorage.setItem(ACCESS_PHONE_STORAGE_KEY, accessPhone);
             sessionStorage.setItem(ACCESS_EXPIRES_AT_STORAGE_KEY, accessExpiresAt);
-            localStorage.removeItem('currentBenzecaoPhone');
             return true;
         } catch (err) {
             console.error('[Benzecao] Erro ao persistir acesso validado:', err);

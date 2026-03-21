@@ -1,12 +1,8 @@
-// ===== CONFIGURACAO DE INTEGRACAO =====
-var GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec';
-var WEBHOOK_URLS = [
-    '', // Webhook 1 (Make, Zapier, n8n, etc.)
-    '', // Webhook 2
-    '', // Webhook 3
-];
-// IMPORTANTE: Se mudar GOOGLE_SHEETS_URL, atualize tambem APPS_SCRIPT_URL em script.js
-// ======================================
+// ===== CONFIGURACAO DE RUNTIME =====
+var BENZECAO_RUNTIME_CONFIG = window.BENZECAO_CONFIG || {};
+var APPS_SCRIPT_URL = String(BENZECAO_RUNTIME_CONFIG.appsScriptUrl || '').trim();
+// app-config.js deve ser gerado por env local ou pelo Dokploy em runtime.
+// ====================================
 var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
 var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
 var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
@@ -75,7 +71,7 @@ function unlockProtectedCadastro() {
 }
 
 function validateAccessSession(accessSession) {
-    if (!GOOGLE_SHEETS_URL || !accessSession) {
+    if (!APPS_SCRIPT_URL || !accessSession) {
         return Promise.resolve({ authorized: false, accessState: 'required' });
     }
 
@@ -90,7 +86,7 @@ function validateAccessSession(accessSession) {
     }
 
     function runValidationAttempt(attempt) {
-        return fetch(GOOGLE_SHEETS_URL, {
+        return fetch(APPS_SCRIPT_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify({
@@ -178,8 +174,8 @@ function coletarEEnviarDados(accessSession) {
     };
 
     // Enviar para Google Sheets (fire-and-forget)
-    if (GOOGLE_SHEETS_URL) {
-        fetch(GOOGLE_SHEETS_URL, {
+    if (APPS_SCRIPT_URL) {
+        fetch(APPS_SCRIPT_URL, {
             method: 'POST',
             mode: 'no-cors',
             body: JSON.stringify(payload)
@@ -187,19 +183,6 @@ function coletarEEnviarDados(accessSession) {
             console.error('[Benzecao] Erro ao enviar para Google Sheets:', err);
         });
     }
-
-    // Enviar para Webhooks genericos (fire-and-forget)
-    WEBHOOK_URLS.forEach(function(url) {
-        if (url) {
-            fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }).catch(function(err) {
-                console.error('[Benzecao] Erro ao enviar para Webhook:', err);
-            });
-        }
-    });
 }
 
 // Lógica inteligente de Goiânia vs Online
@@ -334,8 +317,8 @@ function initProtectedCadastro(accessSession) {
     // ---------------------------------------------------------
 
     // --- RECORRÊNCIA SERVER-SIDE (sobrescreve localStorage se disponível) ---
-    if (phoneSession !== 'numero_desconhecido' && GOOGLE_SHEETS_URL) {
-        fetch(GOOGLE_SHEETS_URL, {
+    if (phoneSession !== 'numero_desconhecido' && APPS_SCRIPT_URL) {
+        fetch(APPS_SCRIPT_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
             body: JSON.stringify({ action: 'checkRecurrence', telefone: phoneSession })
