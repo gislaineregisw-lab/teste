@@ -186,6 +186,7 @@ function handleVerifyCode(data) {
     var accessExpiresAt = new Date(Date.now() + ACCESS_EXPIRY_MINUTES * 60 * 1000).toISOString();
     var accessSheet = getAccessSheet();
     accessSheet.appendRow([new Date().toISOString(), phone, accessToken, accessExpiresAt, 'ativo']);
+    SpreadsheetApp.flush();
 
     return jsonResponse({
       status: 'ok',
@@ -209,11 +210,13 @@ function handleValidateAccess(data) {
 
   var record = findAccessRecord(phone, accessToken);
   if (!record) {
+    Logger.log('validateAccess: acesso nao encontrado | telefone=' + phone + ' | token=' + accessToken);
     return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso nao encontrado' });
   }
 
   var status = String(record.row[4] || '');
   if (status !== 'ativo') {
+    Logger.log('validateAccess: acesso indisponivel | telefone=' + phone + ' | token=' + accessToken + ' | status=' + status);
     return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso indisponivel' });
   }
 
@@ -224,9 +227,12 @@ function handleValidateAccess(data) {
 
   if (new Date() > expiresAt) {
     record.sheet.getRange(record.rowIndex, 5).setValue('expirado');
+    SpreadsheetApp.flush();
+    Logger.log('validateAccess: acesso expirado | telefone=' + phone + ' | token=' + accessToken);
     return jsonResponse({ status: 'ok', authorized: false, reason: 'Acesso expirado' });
   }
 
+  Logger.log('validateAccess: acesso autorizado | telefone=' + phone + ' | token=' + accessToken);
   return jsonResponse({
     status: 'ok',
     authorized: true,

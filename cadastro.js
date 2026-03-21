@@ -10,6 +10,8 @@ var WEBHOOK_URLS = [
 var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';
 var ACCESS_PHONE_STORAGE_KEY = 'benzecaoAccessPhone';
 var ACCESS_EXPIRES_AT_STORAGE_KEY = 'benzecaoAccessExpiresAt';
+var ACCESS_VALIDATION_RETRY_LIMIT = 3;
+var ACCESS_VALIDATION_RETRY_DELAY_MS = 400;
 
 function getAccessSession() {
     try {
@@ -77,36 +79,57 @@ function validateAccessSession(accessSession) {
         return Promise.resolve({ authorized: false, accessState: 'required' });
     }
 
-    return fetch(GOOGLE_SHEETS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify({
-            action: 'validateAccess',
-            telefone: accessSession.phone,
-            accessToken: accessSession.token
+    function shouldRetryAccessValidation(reason) {
+        return /nao encontrado|indisponivel|ausente/i.test(reason || '');
+    }
+
+    function wait(ms) {
+        return new Promise(function(resolve) {
+            setTimeout(resolve, ms);
+        });
+    }
+
+    function runValidationAttempt(attempt) {
+        return fetch(GOOGLE_SHEETS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+                action: 'validateAccess',
+                telefone: accessSession.phone,
+                accessToken: accessSession.token
+            })
         })
-    })
-    .then(function(res) { return res.json(); })
-    .then(function(data) {
-        if (data.authorized) {
-            if (data.telefoneNormalizado) {
-                accessSession.phone = data.telefoneNormalizado;
-                sessionStorage.setItem(ACCESS_PHONE_STORAGE_KEY, data.telefoneNormalizado);
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.authorized) {
+                if (data.telefoneNormalizado) {
+                    accessSession.phone = data.telefoneNormalizado;
+                    sessionStorage.setItem(ACCESS_PHONE_STORAGE_KEY, data.telefoneNormalizado);
+                }
+
+                if (data.accessExpiresAt) {
+                    accessSession.expiresAt = data.accessExpiresAt;
+                    sessionStorage.setItem(ACCESS_EXPIRES_AT_STORAGE_KEY, data.accessExpiresAt);
+                }
+
+                return { authorized: true, accessSession: accessSession };
             }
 
-            if (data.accessExpiresAt) {
-                accessSession.expiresAt = data.accessExpiresAt;
-                sessionStorage.setItem(ACCESS_EXPIRES_AT_STORAGE_KEY, data.accessExpiresAt);
+            if (attempt < ACCESS_VALIDATION_RETRY_LIMIT && shouldRetryAccessValidation(data.reason)) {
+                return wait(ACCESS_VALIDATION_RETRY_DELAY_MS).then(function() {
+                    return runValidationAttempt(attempt + 1);
+                });
             }
 
-            return { authorized: true, accessSession: accessSession };
-        }
+            console.warn('[Benzecao] validateAccess negado:', data.reason || 'Sem motivo informado');
+            return {
+                authorized: false,
+                accessState: classifyAccessState(data.reason)
+            };
+        });
+    }
 
-        return {
-            authorized: false,
-            accessState: classifyAccessState(data.reason)
-        };
-    });
+    return runValidationAttempt(1);
 }
 
 // Coleta todos os dados do formulario e envia para Google Sheets + Webhook (fire-and-forget)
