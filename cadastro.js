@@ -1,6 +1,10 @@
 // ===== CONFIGURACAO DE INTEGRACAO =====
 var GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGipPyljSaTlKDeOF_0BSe1xTD_q39DlEKPBAu_ygZDOPPfnMgRL6T/exec';
-var WEBHOOK_URL = '';        // URL do Webhook generico (Make, Zapier, n8n)
+var WEBHOOK_URLS = [
+    '', // Webhook 1 (Make, Zapier, n8n, etc.)
+    '', // Webhook 2
+    '', // Webhook 3
+];
 // IMPORTANTE: Se mudar GOOGLE_SHEETS_URL, atualize tambem APPS_SCRIPT_URL em script.js
 // ======================================
 
@@ -59,16 +63,18 @@ function coletarEEnviarDados() {
         });
     }
 
-    // Enviar para Webhook generico (fire-and-forget)
-    if (WEBHOOK_URL) {
-        fetch(WEBHOOK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).catch(function(err) {
-            console.error('[Benzecao] Erro ao enviar para Webhook:', err);
-        });
-    }
+    // Enviar para Webhooks genericos (fire-and-forget)
+    WEBHOOK_URLS.forEach(function(url) {
+        if (url) {
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(function(err) {
+                console.error('[Benzecao] Erro ao enviar para Webhook:', err);
+            });
+        }
+    });
 }
 
 // Lógica inteligente de Goiânia vs Online

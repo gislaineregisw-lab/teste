@@ -2,7 +2,7 @@
 
 > **Se você é uma IA ou dev, comece por aqui.** Este índice te leva a qualquer informação do projeto.
 
-**Versão atual:** v3.0 | **Deploy:** mestragi.com | **Repo:** [GitHub](https://github.com/gislaineregisw-lab/benzecao-rafael)
+**Versão atual:** v3.1 | **Deploy:** mestragi.com | **Repo:** [GitHub](https://github.com/gislaineregisw-lab/benzecao-rafael)
 
 ---
 
@@ -21,6 +21,8 @@
 | Estratégia pós-inscrição | [estrategia-lancamento/plano_pos_inscricao_fl.md](estrategia-lancamento/plano_pos_inscricao_fl.md) |
 | Notas de estratégia do Rafael | [estrategia-lancamento/anotacao-do-rafael.md](estrategia-lancamento/anotacao-do-rafael.md) |
 | Perguntas do formulário de cadastro | [estrategia-lancamento/perguntas_formulario.md](estrategia-lancamento/perguntas_formulario.md) |
+| **Integração Google Sheets + WhatsApp + Webhooks** | **[integracao/setup.md](integracao/setup.md)** |
+| Código do Google Apps Script | [integracao/Code.gs](integracao/Code.gs) |
 
 ---
 
