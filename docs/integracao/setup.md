@@ -36,6 +36,13 @@ var EVOLUTION_INSTANCE = 'nome_da_instancia';
    - Quem tem acesso: **Qualquer pessoa**
 7. Copiar a URL gerada (`https://script.google.com/macros/s/.../exec`)
 
+### Implantacao ativa
+
+- App da Web: `https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec`
+- Biblioteca: `https://script.google.com/macros/library/d/1LfYG8Y_ZGRgWFcEo3zaQ-l12lcTkjcaS8Ci3kvvHxhyp-kNEVeIouWrT/1`
+
+**IMPORTANTE:** o site (`script.js` e `cadastro.js`) usa somente a URL da **App da Web** (`.../exec`). A URL da **Biblioteca** serve apenas para referencia/importacao dentro do ecossistema do Google Apps Script e nao deve ser colada no frontend.
+
 ### Primeira execução (autorização)
 
 Na primeira vez, o Apps Script pede permissão para acessar o Google Sheets:

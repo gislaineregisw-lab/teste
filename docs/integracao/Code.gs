@@ -5,6 +5,10 @@
  *   Execute as: "Me"
  *   Who has access: "Anyone"
  *
+ * Implantacao ativa:
+ *   Web App: https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec
+ *   Biblioteca: https://script.google.com/macros/library/d/1LfYG8Y_ZGRgWFcEo3zaQ-l12lcTkjcaS8Ci3kvvHxhyp-kNEVeIouWrT/1
+ *
  * Acoes (roteadas pelo campo "action" no payload):
  *   sendCode      — Gera codigo, salva na aba Codigos, envia via Evolution API
  *   verifyCode    — Verifica codigo digitado vs aba Codigos (match + expiracao 5 min) e libera token temporario
