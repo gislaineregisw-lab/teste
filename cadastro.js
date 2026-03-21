@@ -1,3 +1,76 @@
+// ===== CONFIGURACAO DE INTEGRACAO =====
+var GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGipPyljSaTlKDeOF_0BSe1xTD_q39DlEKPBAu_ygZDOPPfnMgRL6T/exec';
+var WEBHOOK_URL = '';        // URL do Webhook generico (Make, Zapier, n8n)
+// IMPORTANTE: Se mudar GOOGLE_SHEETS_URL, atualize tambem APPS_SCRIPT_URL em script.js
+// ======================================
+
+// Coleta todos os dados do formulario e envia para Google Sheets + Webhook (fire-and-forget)
+function coletarEEnviarDados() {
+    var telefone = localStorage.getItem('currentBenzecaoPhone') || 'numero_desconhecido';
+
+    var catEl = document.querySelector('input[name="category"]:checked');
+    var categoria = catEl ? catEl.value : '';
+
+    var formatEl = document.querySelector('input[name="format"]:checked');
+    var formato = formatEl ? formatEl.value : 'Presencial';
+
+    var acompanhantes = [];
+    var compNames = document.querySelectorAll('.comp-name');
+    var compPhones = document.querySelectorAll('.comp-phone');
+    for (var i = 0; i < compNames.length; i++) {
+        var nome = compNames[i].value.trim();
+        var tel = compPhones[i].value.trim();
+        if (nome || tel) {
+            acompanhantes.push({ nome: nome, telefone: tel });
+        }
+    }
+
+    var recorrenciaRaw = localStorage.getItem('recurrence_' + telefone);
+    var recorrencia = recorrenciaRaw ? parseInt(recorrenciaRaw) : 0;
+
+    var payload = {
+        action: 'saveInscricao',
+        timestamp: new Date().toISOString(),
+        nome: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        telefone: telefone,
+        categoria: categoria,
+        formato: formato,
+        nomeBebe: document.getElementById('babyName').value.trim(),
+        acompanhantes: JSON.stringify(acompanhantes),
+        desafioEspiritual: (document.getElementById('difficulty').value || '').trim(),
+        marketingOptIn: document.getElementById('marketingOptIn').checked,
+        cidadeUsuario: window.cidadeUsuario || '',
+        distanciaGoiania: window.distanciaKm || -1,
+        isFarAway: window.isFarAway || false,
+        recorrencia: recorrencia,
+        userAgent: navigator.userAgent,
+        paginaOrigem: window.location.href
+    };
+
+    // Enviar para Google Sheets (fire-and-forget)
+    if (GOOGLE_SHEETS_URL) {
+        fetch(GOOGLE_SHEETS_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify(payload)
+        }).catch(function(err) {
+            console.error('[Benzecao] Erro ao enviar para Google Sheets:', err);
+        });
+    }
+
+    // Enviar para Webhook generico (fire-and-forget)
+    if (WEBHOOK_URL) {
+        fetch(WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).catch(function(err) {
+            console.error('[Benzecao] Erro ao enviar para Webhook:', err);
+        });
+    }
+}
+
 // Lógica inteligente de Goiânia vs Online
 window.toggleOnlineOption = function() {
     const onlineBlock = document.getElementById('onlineOptionBlock');
@@ -74,7 +147,9 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(data => {
             if(data && data.latitude && data.longitude) {
                 const dist = getDistanceFromLatLonInKm(-16.6869, -49.2643, data.latitude, data.longitude);
-                console.log('Distância de GYN:', dist.toFixed(2), 'km');
+                window.distanciaKm = parseFloat(dist.toFixed(2));
+                window.cidadeUsuario = (data.city || '') + (data.region ? ', ' + data.region : '');
+                console.log('Distância de GYN:', dist.toFixed(2), 'km', '| Cidade:', window.cidadeUsuario);
                 // Filtro de Comprometimento: 250km de raio (engloba Brasília e todo o Entorno)
                 if(dist > 250) {
                     window.isFarAway = true;
@@ -86,6 +161,8 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(err => {
             console.error('IP Geolocation bloqueado ou falhou:', err);
+            window.distanciaKm = -1;
+            window.cidadeUsuario = '';
             window.isFarAway = false; // Em caso de falha de AdBlocker, forçamos presencial (Padrão de Comprometimento).
             window.toggleOnlineOption();
         });
@@ -232,6 +309,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // --------------------------------------------------
 
+        // Enviar dados para Google Sheets e Webhook
+        coletarEEnviarDados();
+
         const btn = document.getElementById('btnFinalSubmit');
         btn.textContent = 'RESERVANDO SUA VAGA E ENVIANDO RELATO...';
         btn.disabled = true;
@@ -239,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             form.innerHTML = `
                 <div style="text-align: center; padding: 1rem 0; animation: fadeIn 0.8s ease;">
-                    <img src="images/escolhidas-por-rafael/7.JPEG" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; margin-bottom:1rem; border:4px solid var(--color-primary);">
+                    <img src="images/escolhidas-por-rafael/10.jpg" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; margin-bottom:1rem; border:4px solid var(--color-primary);">
                     <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size:1.8rem;">Vaga Reservada com Sucesso!</h3>
                     <p style="font-size:0.95rem; margin-bottom: 2rem; color:#555;">✔️ A Mestra Gi já recebeu o seu relato e as coordenadas do seu WhatsApp.</p>
                     
