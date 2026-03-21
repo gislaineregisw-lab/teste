@@ -1,5 +1,5 @@
 // ===== CONFIGURACAO DE INTEGRACAO =====
-var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGipPyljSaTlKDeOF_0BSe1xTD_q39DlEKPBAu_ygZDOPPfnMgRL6T/exec';
+var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec';
 // IMPORTANTE: Se mudar esta URL, atualize tambem GOOGLE_SHEETS_URL em cadastro.js
 // ======================================
 var ACCESS_TOKEN_STORAGE_KEY = 'benzecaoAccessToken';

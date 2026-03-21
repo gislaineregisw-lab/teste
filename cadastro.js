@@ -1,5 +1,5 @@
 // ===== CONFIGURACAO DE INTEGRACAO =====
-var GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwXkHY54ihzmvUGipPyljSaTlKDeOF_0BSe1xTD_q39DlEKPBAu_ygZDOPPfnMgRL6T/exec';
+var GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycby_xHXaeO6xRVD0WkJzsgt-Yh0fGQuJx_Vk8hgKXSZgfyH7cNWLJrlTB28eHziXr0i_/exec';
 var WEBHOOK_URLS = [
     '', // Webhook 1 (Make, Zapier, n8n, etc.)
     '', // Webhook 2
