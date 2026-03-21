@@ -66,6 +66,12 @@ BENZECAO_APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec
 
 O container gera `app-config.js` em runtime com essa URL. Se o Apps Script mudar, basta atualizar essa env e redeployar.
 
+### Quando os scripts rodam
+
+- `scripts/render-app-config.sh`: uso local e manual. Rode quando estiver trabalhando fora do Docker, antes de subir com `npx serve .`
+- `docker-entrypoint.d/40-generate-app-config.sh`: uso do container. Roda automaticamente no start do container, antes do nginx subir
+- no Dokploy isso acontece em todo deploy, redeploy ou restart do container
+
 ---
 
 ## Fluxo de Deploy

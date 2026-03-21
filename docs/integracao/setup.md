@@ -100,6 +100,12 @@ cp .env.example .env
 npx serve .
 ```
 
+Quando cada script roda:
+
+- `scripts/render-app-config.sh`: voce roda manualmente no localhost para gerar ou atualizar o `app-config.js`
+- `docker-entrypoint.d/40-generate-app-config.sh`: o Docker roda automaticamente quando o container sobe
+- no Dokploy, esse script automatico roda em deploy, redeploy e restart do container
+
 Se a URL do Apps Script mudar:
 
 1. atualizar `BENZECAO_APPS_SCRIPT_URL` no `.env`

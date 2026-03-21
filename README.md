@@ -83,6 +83,10 @@ Depois acesse `http://localhost:8000` (ou a porta indicada) no navegador.
 Para a página oficial de cadastro, use `http://localhost:8000/benzecao-registrar.html`.
 
 > **Nota:** `app-config.js` é gerado a partir do `.env`. Se o Apps Script mudar, atualize `BENZECAO_APPS_SCRIPT_URL` no `.env` e rode `./scripts/render-app-config.sh` de novo.
+>
+> **Quando cada script roda:**
+> - `scripts/render-app-config.sh`: roda manualmente no ambiente local, quando voce executa o comando para gerar ou atualizar `app-config.js`
+> - `docker-entrypoint.d/40-generate-app-config.sh`: roda automaticamente sempre que o container inicia no Docker/Dokploy
 
 ## Responsividade
 
