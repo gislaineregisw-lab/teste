@@ -8,7 +8,8 @@
  * Acoes (roteadas pelo campo "action" no payload):
  *   sendCode      — Gera codigo, salva na aba Codigos, envia via Evolution API
  *   verifyCode    — Verifica codigo digitado vs aba Codigos (match + expiracao 5 min)
- *   saveInscricao — Salva dados completos do cadastro na aba Inscricoes
+ *   saveInscricao — Salva dados completos do cadastro na aba Inscricoes + atualiza aba Usuarios
+ *   checkRecurrence — Busca telefone na aba Usuarios e retorna visitas/nome/email
  */
 
 // ===== CONFIGURAR ANTES DO DEPLOY =====
@@ -162,7 +163,49 @@ function handleSaveInscricao(data) {
     new Date().toISOString()
   ]);
 
+  // Atualizar aba Usuarios (1 linha por telefone, busca rapida)
+  var phone = cleanPhone(data.telefone || '');
+  var usersSheet = getOrCreateSheet('Usuarios', [
+    'Telefone', 'Nome', 'Email', 'Visitas', 'Ultima Visita'
+  ]);
+  var usersRows = usersSheet.getDataRange().getValues();
+  var foundRow = -1;
+  for (var i = 1; i < usersRows.length; i++) {
+    if (String(usersRows[i][0]) === phone) {
+      foundRow = i + 1;
+      break;
+    }
+  }
+  if (foundRow > 0) {
+    var currentVisits = usersSheet.getRange(foundRow, 4).getValue() || 0;
+    usersSheet.getRange(foundRow, 2).setValue(data.nome || '');
+    usersSheet.getRange(foundRow, 3).setValue(data.email || '');
+    usersSheet.getRange(foundRow, 4).setValue(currentVisits + 1);
+    usersSheet.getRange(foundRow, 5).setValue(new Date().toISOString());
+  } else {
+    usersSheet.appendRow([phone, data.nome || '', data.email || '', 1, new Date().toISOString()]);
+  }
+
   return jsonResponse({ status: 'ok' });
+}
+
+function handleCheckRecurrence(data) {
+  var phone = cleanPhone(data.telefone || '');
+  var sheet = getOrCreateSheet('Usuarios', [
+    'Telefone', 'Nome', 'Email', 'Visitas', 'Ultima Visita'
+  ]);
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === phone) {
+      return jsonResponse({
+        status: 'ok',
+        visitas: rows[i][3] || 0,
+        nome: rows[i][1] || '',
+        email: rows[i][2] || ''
+      });
+    }
+  }
+  return jsonResponse({ status: 'ok', visitas: 0, nome: '', email: '' });
 }
 
 // ---------- ENTRY POINTS ----------
@@ -179,6 +222,8 @@ function doPost(e) {
         return handleVerifyCode(data);
       case 'saveInscricao':
         return handleSaveInscricao(data);
+      case 'checkRecurrence':
+        return handleCheckRecurrence(data);
       default:
         return jsonResponse({ status: 'error', message: 'Acao desconhecida: ' + action });
     }

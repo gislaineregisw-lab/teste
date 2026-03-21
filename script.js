@@ -278,6 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSendCode = document.getElementById('btnSendCode');
     const btnVerifyCode = document.getElementById('btnVerifyCode');
     const btnResendCode = document.getElementById('btnResendCode');
+    const btnChangePhone = document.getElementById('btnChangePhone');
+    const phoneDisplayEl = document.getElementById('phoneDisplay');
     const codeStatusEl = document.getElementById('codeStatus');
     const phoneInputReq = document.getElementById('phone');
     const valCodeInput = document.getElementById('valCode');
@@ -290,6 +292,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (codeStatusEl) codeStatusEl.textContent = msg;
     }
 
+    function showStep2() {
+        if (phoneDisplayEl) phoneDisplayEl.textContent = currentPhone || phoneInputReq.value;
+        step1.style.display = 'none';
+        step2.style.display = 'block';
+    }
+
     function showResendButton() {
         if (btnResendCode) btnResendCode.style.display = 'inline-block';
     }
@@ -300,8 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!APPS_SCRIPT_URL) {
             // Sem URL configurada — fallback silencioso (comportamento original)
             fallbackMode = true;
-            step1.style.display = 'none';
-            step2.style.display = 'block';
+            showStep2();
             setCodeStatus('');
             return;
         }
@@ -316,16 +323,14 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.status === 'sent') {
-                step1.style.display = 'none';
-                step2.style.display = 'block';
+                showStep2();
                 setCodeStatus('Código enviado para seu WhatsApp!');
                 showResendButton();
             } else {
                 sendAttempts++;
                 if (sendAttempts >= 3) {
                     fallbackMode = true;
-                    step1.style.display = 'none';
-                    step2.style.display = 'block';
+                    showStep2();
                     setCodeStatus('Não foi possível enviar via WhatsApp. Digite qualquer código de 4 dígitos para continuar.');
                 } else {
                     btnSendCode.textContent = 'Receber Chave de Acesso';
@@ -339,8 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sendAttempts++;
             if (sendAttempts >= 3) {
                 fallbackMode = true;
-                step1.style.display = 'none';
-                step2.style.display = 'block';
+                showStep2();
                 setCodeStatus('Não foi possível enviar via WhatsApp. Digite qualquer código de 4 dígitos para continuar.');
             } else {
                 btnSendCode.textContent = 'Receber Chave de Acesso';
@@ -365,6 +369,19 @@ document.addEventListener('DOMContentLoaded', () => {
             setCodeStatus('Reenviando...');
             btnResendCode.style.display = 'none';
             enviarCodigoWhatsApp();
+        });
+    }
+
+    if (btnChangePhone) {
+        btnChangePhone.addEventListener('click', function(e) {
+            e.preventDefault();
+            step2.style.display = 'none';
+            step1.style.display = 'block';
+            btnSendCode.textContent = 'Receber Chave de Acesso';
+            btnSendCode.disabled = false;
+            valCodeInput.value = '';
+            setCodeStatus('');
+            if (btnResendCode) btnResendCode.style.display = 'none';
         });
     }
 

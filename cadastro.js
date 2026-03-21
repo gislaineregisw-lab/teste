@@ -207,6 +207,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------
 
+    // --- RECORRÊNCIA SERVER-SIDE (sobrescreve localStorage se disponível) ---
+    if (phoneSession !== 'numero_desconhecido' && GOOGLE_SHEETS_URL) {
+        fetch(GOOGLE_SHEETS_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'checkRecurrence', telefone: phoneSession })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.visitas && data.visitas > 0) {
+                document.getElementById('expressWelcomeBanner').style.display = 'block';
+                document.getElementById('visitCounterDisplay').textContent = data.visitas + 1;
+                document.getElementById('recurrentHiddenSection').style.display = 'none';
+                var hiddenInputs = document.querySelectorAll('#recurrentHiddenSection input, #recurrentHiddenSection select, #recurrentHiddenSection textarea');
+                hiddenInputs.forEach(function(input) { input.required = false; });
+                document.getElementById('parte2').style.display = 'block';
+                var btnM = document.getElementById('btnAvançarMeio');
+                if (btnM) btnM.style.display = 'none';
+                if (data.nome) document.getElementById('fullName').value = data.nome;
+                if (data.email) document.getElementById('email').value = data.email;
+            }
+        })
+        .catch(function(err) {
+            console.log('[Benzecao] Server recurrence check falhou, usando localStorage:', err);
+        });
+    }
+    // -------------------------------------------------------------------
+
     const btnMeio = document.getElementById('btnAvançarMeio');
     if(btnMeio) {
         btnMeio.addEventListener('click', () => {
