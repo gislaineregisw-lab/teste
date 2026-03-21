@@ -20,7 +20,7 @@ O que cada arquivo faz e onde estão as partes críticas.
 
 | Arquivo | Função |
 |---------|--------|
-| `Dockerfile` | Build com nginx:alpine. Copia apenas os arquivos do site dentro de `benzecao/` |
+| `Dockerfile` | Build com nginx:alpine. Copia os arquivos do site da raiz |
 | `nginx.conf` | Gzip para HTML/CSS/JS. Cache 30 dias para mídia, 7 dias para CSS/JS. Fallback para `/index.html` |
 | `.dockerignore` | Exclui `.git/`, `docs/`, `video/nao-vou-usar/`, `*.md`, `node_modules` |
 
@@ -79,7 +79,7 @@ cadastro.html ──→ style.css (mesmos estilos)
               ──→ localStorage: lê 'currentBenzecaoPhone' (salvo no index.html)
 
 Dockerfile ──→ nginx.conf (config do servidor)
-           ──→ Copia: benzecao/*.html, *.css, *.js, favicon, images/, video/
+           ──→ Copia: *.html, *.css, *.js, favicon, images/, video/
 ```
 
 > **IMPORTANTE:** `currentBenzecaoPhone` no localStorage é a ponte entre index.html e cadastro.html. Se mudar essa chave, atualize os dois arquivos.

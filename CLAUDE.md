@@ -11,36 +11,26 @@ Site estático da "Benzeção Sagrada do Cantuá" com a Mestra Gislaine Wahbe. L
 - Paleta: verde escuro (#1A3025) e dourado (#CFA65B)
 - Deploy: Docker (nginx:alpine) no Dokploy → mestragi.com
 
-## Estrutura (arquitetura multi-seção)
+## Estrutura
 ```
-index.html              → Redireciona para /benzecao/
-pagina-principal/       → Redirect alternativo para /benzecao/
-Dockerfile              → Build Docker com nginx:alpine (multi-seção)
-nginx.conf              → Gzip, cache, redirects /benzecao/ → /benzecao/
+index.html              → Landing page da benzeção
+cadastro.html           → Página de cadastro/inscrição
+style.css               → Estilos responsivos (breakpoints: 768px, 480px)
+script.js               → Scroll-scrubbing, phone mask, formulário
+cadastro.js             → Lógica do cadastro (geolocalização, companions)
+favicon.ico             → Favicon do site
+images/                 → Galeria (10 fotos, formatos jpg/webp/avif) + posters
+video/                  → 3 vídeos otimizados (mp4 + webm)
+Dockerfile              → Build Docker com nginx:alpine
+nginx.conf              → Gzip, cache, redirect /benzecao/ → /
 .dockerignore           → Exclui .git, docs, *.md, node_modules
-
-benzecao/               → SEÇÃO PRINCIPAL (landing page + cadastro)
-  index.html            → Landing page da benzeção
-  cadastro.html         → Página de cadastro/inscrição
-  style.css             → Estilos responsivos (breakpoints: 768px, 480px)
-  script.js             → Scroll-scrubbing, phone mask, formulário
-  cadastro.js           → Lógica do cadastro (geolocalização, companions)
-  images/               → Galeria (10 fotos, formatos jpg/webp/avif) + posters
-  video/                → 3 vídeos otimizados (mp4 + webm)
-  doc/                  → Docs de estratégia de lançamento
-
-acesso-adm/             → SEÇÃO ADMIN (painel administrativo)
-  index.html            → Página de login/admin
-  script.js             → Lógica do painel
-  style.css             → Estilos do painel
-  assets/               → Imagens do painel
 
 docs/README.md          → ÍNDICE DA DOCUMENTAÇÃO (comece por aqui!)
 docs/arquitetura/       → Como vídeos, imagens e arquivos funcionam
 docs/deploy/            → Docker, Dokploy, nginx
 docs/historico/         → Changelog + lições aprendidas (LEIA ANTES DE ALTERAR)
 docs/design/            → Cores, fontes, breakpoints
-docs/agente-ia/         → System prompt, base de conhecimento, arquitetura RAG
+docs/estrategia-lancamento/ → Produto, plano pós-inscrição, roteiros
 ```
 
 ## Vídeos (como funcionam)
@@ -60,7 +50,8 @@ git add . && git commit -m "mensagem" && git push origin main
 - Video2 PRECISA de keyframes frequentes ao comprimir (`-g 15`)
 - Imagens da galeria: max 800px largura (`sips --resampleWidth 800`)
 - Comprimir vídeos ANTES de comitar (deploy lento com vídeos grandes)
-- Chave localStorage `currentBenzecaoPhone` é usada entre benzecao/index.html e benzecao/cadastro.html
+- Chave localStorage `currentBenzecaoPhone` é usada entre index.html e cadastro.html
+- nginx.conf tem redirect de backward-compatibility: /benzecao/* → /*
 
 ## Tags (versionamento)
 - Formato obrigatório: `vX.Y - Descrição da mudança` (ex: `v1.7 - Adicionar formulário de contato`)

@@ -17,6 +17,8 @@
 | v1.3 | `cd52293` | 2026-03-18 | Comprimir video2 (10→1.8 MB) com keyframes, poster, rootMargin 800px | Scroll-scrubbing não funcionava |
 | v1.4 | `4bc3dc8` | 2026-03-18 | Restaurar autoplay video3, remover Observer com bug | Video3 congelado como foto |
 | v1.5 | `dc9180d` | 2026-03-18 | Documentação técnica completa | Facilitar trabalho futuro |
+| v2.1 | `c419b12` | 2026-03-20 | Arquitetura multi-seção v2.1, painel adm, scroll-scrubbing melhorado | Evolução do site |
+| v3.0 | — | 2026-03-20 | Simplificar estrutura: benzecao/ → raiz, remover acesso-adm/, pagina-principal/, docs/agente-ia/ | Estrutura flat mais simples e direta |
 
 ---
 

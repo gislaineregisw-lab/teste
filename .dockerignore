@@ -2,7 +2,6 @@
 .DS_Store
 .playwright-cli/
 docs/
-video/nao-vou-usar/
 CLAUDE.md
 README.md
 *.md

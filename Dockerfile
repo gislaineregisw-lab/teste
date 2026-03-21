@@ -6,10 +6,10 @@ RUN rm /etc/nginx/conf.d/default.conf
 # Copia nossa config customizada
 COPY nginx.conf /etc/nginx/conf.d/
 
-# Copia a landing oficial na raiz e preserva os assets organizados
-COPY index.html /usr/share/nginx/html/index.html
-COPY benzecao/ /usr/share/nginx/html/benzecao/
-COPY acesso-adm/ /usr/share/nginx/html/acesso-adm/
+# Copia os arquivos do site na raiz do nginx
+COPY index.html cadastro.html style.css script.js cadastro.js favicon.ico /usr/share/nginx/html/
+COPY images/ /usr/share/nginx/html/images/
+COPY video/ /usr/share/nginx/html/video/
 
 # Porta 80 (padrão nginx)
 EXPOSE 80

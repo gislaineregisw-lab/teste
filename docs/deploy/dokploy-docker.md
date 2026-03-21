@@ -9,9 +9,9 @@
 FROM nginx:alpine
 RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/
-COPY index.html cadastro.html style.css script.js cadastro.js /usr/share/nginx/html/
+COPY index.html cadastro.html style.css script.js cadastro.js favicon.ico /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
-COPY video/video1.mp4 video/video2.mp4 video/video3.mp4 /usr/share/nginx/html/video/
+COPY video/ /usr/share/nginx/html/video/
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
 ```

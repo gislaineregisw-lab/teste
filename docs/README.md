@@ -2,7 +2,7 @@
 
 > **Se você é uma IA ou dev, comece por aqui.** Este índice te leva a qualquer informação do projeto.
 
-**Versão atual:** v1.5 | **Deploy:** mestragi.com | **Repo:** [GitHub](https://github.com/gislaineregisw-lab/benzecao-rafael)
+**Versão atual:** v3.0 | **Deploy:** mestragi.com | **Repo:** [GitHub](https://github.com/gislaineregisw-lab/benzecao-rafael)
 
 ---
 

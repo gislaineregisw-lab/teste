@@ -42,22 +42,18 @@ Sem frameworks ou dependências externas — 100% vanilla.
 
 ```
 benzecao-rafael/
-├── index.html              → Página principal (landing page)
-├── style.css               → Estilos com design responsivo
-├── script.js               → Interatividade e scroll-scrubbing
-├── docs/
-│   └── produto.md          → Descrição detalhada do serviço
-├── images/
-│   ├── gallery_1.png       → Foto da galeria
-│   ├── gallery_2.png       → Foto da galeria
-│   └── gallery_3.png       → Foto da galeria
-└── video/
-    ├── video1.mp4          → Vídeo hero (autoplay)
-    ├── video2.mp4          → Vídeo scroll-scrubbing
-    ├── video3.mp4          → Vídeo seção CTA
-    └── nao-vou-usar/       → Vídeos descartados
-        ├── naouse1.mp4
-        └── naouse2.mp4
+├── index.html          → Landing page (página principal)
+├── cadastro.html       → Página de cadastro/inscrição
+├── style.css           → Estilos com design responsivo
+├── script.js           → Interatividade e scroll-scrubbing
+├── cadastro.js         → Lógica do cadastro (geoloc, formulário)
+├── favicon.ico         → Favicon do site
+├── images/             → Galeria (10 fotos) + posters dos vídeos
+├── video/              → 3 vídeos otimizados (mp4 + webm)
+├── docs/               → Documentação técnica e estratégia
+├── Dockerfile          → Build Docker nginx:alpine
+├── nginx.conf          → Config do servidor (gzip, cache)
+└── CLAUDE.md           → Instruções para IA
 ```
 
 ## Como Rodar
