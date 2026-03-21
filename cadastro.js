@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             form.innerHTML = `
                 <div style="text-align: center; padding: 1rem 0; animation: fadeIn 0.8s ease;">
-                    <img src="images/escolhidas-por-rafael/10.jpg" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; margin-bottom:1rem; border:4px solid var(--color-primary);">
+                    <img src="images/escolhidas-por-rafael/10.jpg" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; object-position:top; margin-bottom:1rem; border:4px solid var(--color-primary);">
                     <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size:1.8rem;">Vaga Reservada com Sucesso!</h3>
                     <p style="font-size:0.95rem; margin-bottom: 2rem; color:#555;">✔️ A Mestra Gi já recebeu o seu relato e as coordenadas do seu WhatsApp.</p>
                     
