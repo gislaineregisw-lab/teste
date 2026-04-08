@@ -466,7 +466,10 @@ function initProtectedCadastro(accessSession) {
                     <h3 style="color: var(--color-primary); margin-bottom: 0.5rem; font-family:var(--font-serif); font-size:1.8rem;">Vaga Reservada com Sucesso!</h3>
                     <p style="font-size:0.95rem; margin-bottom: 2rem; color:#555;">✔️ A Mestra Gi já recebeu o seu relato e as coordenadas do seu WhatsApp.</p>
                     
-
+                    <div style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light)); border-radius:12px; padding:2rem; text-align:center; box-shadow: 0 10px 20px rgba(0,0,0,0.15);">
+                        <h4 style="color:var(--color-accent); margin-bottom:1rem; font-size:1.3rem; font-family: var(--font-serif);">A Corrente do Bem: Um Chamado Especial</h4>
+                        <p style="color:#f9f9f9; font-size:1rem; line-height: 1.6; margin-bottom: 0;">O Instituto Cantuá mantém ativamente o nosso portal celestial gratuito para a sociedade. A Mestra Gi atende centenas de famílias de forma solidária com imenso amor.<br><br>Se você sentiu paz ao garantir a sua vaga hoje e o seu coração sentir de colaborar com os altos desafios financeiros do <strong>tratamento de saúde do filho da Mestra Gi nos EUA</strong>, não hesite: qualquer contribuição faz a roda do milagre girar.</p>
+                    </div>
                 </div>
             `;
         }, 1800);
