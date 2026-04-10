@@ -484,6 +484,14 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.status === 'sent') {
+                // Disparo de Conversão Google Ads (Apenas UMA vez por sessão)
+                if (typeof gtag === 'function' && !sessionStorage.getItem('gtag_signup_fired')) {
+                    gtag('event', 'ads_conversion_signup', {
+                      'send_to': 'AW-17975896363'
+                    });
+                    sessionStorage.setItem('gtag_signup_fired', 'true');
+                }
+                
                 resetSendAttempts();
                 setSendStatus('');
                 showStep2();
@@ -561,6 +569,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         resetVerifyButton();
                         showResendButton();
                         return;
+                    }
+
+                    // Disparo de Conversão Google Ads (No redirecionamento)
+                    if (typeof gtag === 'function' && !sessionStorage.getItem('gtag_signup_fired')) {
+                        gtag('event', 'ads_conversion_signup', {
+                          'send_to': 'AW-17975896363'
+                        });
+                        sessionStorage.setItem('gtag_signup_fired', 'true');
                     }
 
                     setCodeStatus('');
