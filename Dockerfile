@@ -8,7 +8,7 @@ COPY nginx.conf /etc/nginx/conf.d/
 COPY docker-entrypoint.d/40-generate-app-config.sh /docker-entrypoint.d/40-generate-app-config.sh
 
 # Copia os arquivos do site na raiz do nginx
-COPY index.html benzecao-registrar.html cadastro.html registro.html style.css script.js cadastro.js /usr/share/nginx/html/
+COPY index.html benzecao-registrar.html cadastro.html registro.html politica-privacidade.html style.css script.js cadastro.js /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
 
@@ -24,6 +24,7 @@ RUN mkdir -p /usr/share/nginx/html/benzecao \
     && ln -s ../style.css /usr/share/nginx/html/benzecao/style.css \
     && ln -s ../script.js /usr/share/nginx/html/benzecao/script.js \
     && ln -s ../cadastro.js /usr/share/nginx/html/benzecao/cadastro.js \
+    && ln -s ../politica-privacidade.html /usr/share/nginx/html/benzecao/politica-privacidade.html \
     && ln -s ../images /usr/share/nginx/html/benzecao/images \
     && ln -s ../video /usr/share/nginx/html/benzecao/video
 
