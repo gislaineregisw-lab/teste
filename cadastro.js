@@ -460,6 +460,14 @@ function initProtectedCadastro(accessSession) {
         btn.disabled = true;
 
         setTimeout(() => {
+            // Disparo de Conversão Google Ads (Vaga Reservada)
+            if (typeof gtag === 'function' && !sessionStorage.getItem('gtag_final_signup_fired')) {
+                gtag('event', 'ads_conversion_signup', {
+                  'send_to': 'AW-17975896363'
+                });
+                sessionStorage.setItem('gtag_final_signup_fired', 'true');
+            }
+
             form.innerHTML = `
                 <div style="text-align: center; padding: 1rem 0; animation: fadeIn 0.8s ease;">
                     <img src="images/escolhidas-por-rafael/10.jpg" alt="Bênção" style="width:100px; height:100px; border-radius:50%; object-fit:cover; object-position:top; margin-bottom:1rem; border:4px solid var(--color-primary);">
