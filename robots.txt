@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /benzecao/
+Disallow: /benzecao-registrar.html
+Disallow: /cadastro.html
+Disallow: /registro.html
+
+Sitemap: https://mestragi.com/sitemap.xml

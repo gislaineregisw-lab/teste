@@ -8,7 +8,7 @@ COPY nginx.conf /etc/nginx/conf.d/
 COPY docker-entrypoint.d/40-generate-app-config.sh /docker-entrypoint.d/40-generate-app-config.sh
 
 # Copia os arquivos do site na raiz do nginx
-COPY index.html benzecao-registrar.html cadastro.html registro.html politica-privacidade.html style.css script.js cadastro.js /usr/share/nginx/html/
+COPY index.html benzecao-registrar.html cadastro.html registro.html politica-privacidade.html sitemap.xml robots.txt style.css script.js cadastro.js /usr/share/nginx/html/
 COPY images/ /usr/share/nginx/html/images/
 COPY video/ /usr/share/nginx/html/video/
 
