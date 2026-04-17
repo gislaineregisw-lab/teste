@@ -462,8 +462,8 @@ function initProtectedCadastro(accessSession) {
         setTimeout(() => {
             // Disparo de Conversão Google Ads (Vaga Reservada)
             if (typeof gtag === 'function' && !sessionStorage.getItem('gtag_final_signup_fired')) {
-                gtag('event', 'ads_conversion_signup', {
-                  'send_to': 'AW-17975896363'
+                gtag('event', 'conversion', {
+                  'send_to': 'AW-17975896363/_S8UCKy0uJ0cEKvSyftC'
                 });
                 sessionStorage.setItem('gtag_final_signup_fired', 'true');
             }
